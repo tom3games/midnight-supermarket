@@ -18,7 +18,7 @@ export function initRender(canvas) {
 }
 // ---------- 画像 ----------
 const IMG = {}, TINT = {}
-const NAMES = ['bg_cam1','bg_cam2','bg_cam3','bg_cam4','bg_cam5','bg_office','g_white_f','g_white_up','g_faceless','g_shadow','g_emp_b','g_emp_peek','g_fake_stare','g_fake_neck','g_cam_face','g_cam_far','d_white_up','d_faceless','d_fake_neck','d_shadow','d_emp_peek']
+const NAMES = ['bg_cam1','bg_cam2','bg_cam3','bg_cam4','bg_cam5','bg_office','g_white_f','g_white_up','g_faceless','g_shadow','g_emp_b','g_emp_peek','g_fake_stare','g_fake_neck','g_cam_face','g_cam_far']
   .concat(['salary','student','granny','night','half','banana','hurry','manager'].flatMap(k => ['c_' + k + '_f', 'c_' + k + '_b']))
 export function preloadImages() {
   return Promise.all(NAMES.map(n => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = 'img/' + n + '.webp'; IMG[n] = i })))
@@ -507,99 +507,45 @@ export function render(G, t, opts = {}) {
   if (vis && t - lastGhostAt > 0.5) { lastGhost.getContext('2d').drawImage(cv, 0, 0); lastGhostAt = t }
 }
 
-// ---------- やられる瞬間（2026-12-19 本人「全部やって」）----------
-// 監視室の扉が開く → その幽霊が戸口に立つ → 一気に画面いっぱいに迫る（叫び）→ 砂嵐 → 暗転。長さ DEATH_LEN 秒。
-// 中身（core.js）は見ない。G.ended と経過時間だけで描く。顔の位置は寄りの絵（img/d_*.webp）の中の割合
-const DEATH = {
-  WHITE_WOMAN: { body: 'g_white_up', face: 'd_white_up', fx: 0.5, fy: 0.32, fw: 0.2, open: 0.26, lunge: 1.25, sr: 0.82 },   // 扉の隙間から
-  FACELESS_MAN: { body: 'g_faceless', face: 'd_faceless', fx: 0.47, fy: 0.22, fw: 0.26, open: 1, lunge: 1.4, sr: 0.5, still: true },   // 真正面に動かず立つ
-  FAKE_CUSTOMER: { body: 'g_fake_neck', face: 'd_fake_neck', fx: 0.5, fy: 0.3, fw: 0.17, open: 1, lunge: 0.9, sr: 0.7, twist: true },   // 首を180度回したまま走り込む
-  WAREHOUSE_SHADOW: { body: 'g_shadow', face: 'd_shadow', fx: 0.5, fy: 0.2, fw: 0.3, open: 0, lunge: 1.3, sr: 0.58, dark: true },   // 照明が落ち、暗がりから
-  FAKE_EMPLOYEE: { body: 'd_emp_peek', face: 'd_emp_peek', fx: 0.5, fy: 0.43, fw: 0.25, open: 1, lunge: 1.3, sr: 0.9, window: true },   // 小窓で笑ってから扉を開ける
-  CAMERA_WOMAN: { face: 'g_cam_face', fx: 0.5, fy: 0.5, fw: 0.62, open: 0, lunge: 1.15, sr: 0.78, monitor: true },   // モニターの中から
+// ---------- やられる瞬間（2026-12-20 作り直し）----------
+// 本人「バッ！と出てきて襲われる」「スマホの画面全体に相手の顔」「今はゆっくり扉開けて歩いてくるだけ。怖くない」:
+// 監視カメラの絵が止まり音が消える一瞬の間（JUMP_BEAT）→ 画面全体（#jump）に顔を叩きつける → 揺れ・二重写し・ちらつき → 砂嵐 → 暗転。
+// 顔は art/prompts/j_*.md を codex で作った全画面用の寄り（img/j_*.webp）。読めない時は人物の絵の上の方で代わりにする
+export const JUMP_BEAT = 0.22
+export const DEATH_LEN = JUMP_BEAT + 1.75
+const JUMP = { WHITE_WOMAN: ['j_white', 'g_white_up'], FACELESS_MAN: ['j_faceless', 'g_faceless'], FAKE_CUSTOMER: ['j_fake', 'g_fake_neck'], WAREHOUSE_SHADOW: ['j_shadow', 'g_shadow'], FAKE_EMPLOYEE: ['j_emp', 'g_emp_peek'], CAMERA_WOMAN: ['j_cam', 'g_cam_face'] }
+export function preloadJump() {
+  return Promise.all(Object.values(JUMP).map(([n]) => IMG[n] ? null : new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = 'img/' + n + '.webp'; IMG[n] = i })))
 }
-export const DEATH_LEN = 2.6
-export const deathSpec = type => DEATH[type] || DEATH.WHITE_WOMAN
-const DX0 = 243, DX1 = 311, DY0 = 36, DY1 = 227, DW = DX1 - DX0
-const ease = k => k * k * (3 - 2 * k), cl = k => Math.max(0, Math.min(1, k))
-// d: { type, te: 始まってからの秒（聞かれた時は負の間が前置き）, calm: 動きを減らす設定 }
-export function renderDeath(G, t, d) {
-  if (!cx) return
-  const S = deathSpec(d.type), c = sx, te = d.te, calm = !!d.calm
-  const jit = (n, a) => calm ? 0 : (hash(Math.floor(t * 30) + n) - 0.5) * a
-  let noiseA = 0.1
-  c.fillStyle = '#000'; c.fillRect(0, 0, W, H)
-  if (te >= 2.4 || !ok('bg_office')) { post(te >= 2.4 ? 0.15 : 1, t); return }
-  if (te < 0) {   // 聞かれた: 暗い監視室で、扉の外から自分の声
-    c.drawImage(IMG.bg_office, 0, 0, W, H); c.fillStyle = 'rgba(0,0,0,.72)'; c.fillRect(0, 0, W, H); post(0.18, t); return
+// el: 画面全体の canvas。d: { type, te: 始まってからの秒, calm: 動きを減らす設定 }
+export function renderJump(el, t, d) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr)
+  if (el.width !== w || el.height !== h) { el.width = w; el.height = h }
+  const c = el.getContext('2d'), k = d.te - JUMP_BEAT, end = DEATH_LEN - JUMP_BEAT, calm = !!d.calm
+  const rnd = n => hash(Math.floor(t * 30) + n * 13.7) - 0.5
+  c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, w, h)
+  if (k < 0 || k >= end - 0.03) return
+  const [jn, fb] = JUMP[d.type] || JUMP.WHITE_WOMAN, full = ok(jn), I = full ? IMG[jn] : ok(fb) ? IMG[fb] : null
+  if (I) {
+    // 0.08秒で 1.55倍 → 1.06倍に叩きつけ、その後ゆっくり寄ってくる
+    const z = calm ? 1.04 + k * 0.03 : k < 0.08 ? lerp(1.55, 1.06, Math.pow(k / 0.08, 0.6)) : 1.06 + (k - 0.08) * 0.07
+    const s = (full ? Math.max(w / I.naturalWidth, h / I.naturalHeight) : w * 2.3 / I.naturalWidth) * z
+    const dw = I.naturalWidth * s, dh = I.naturalHeight * s
+    const amp = calm ? 0 : (k < 0.45 ? 0.05 : 0.012) * w
+    const x = (w - dw) / 2 + rnd(1) * amp, y = (full ? (h - dh) / 2 : -dh * 0.02) + rnd(2) * amp
+    c.drawImage(I, x, y, dw, dh)
+    if (!calm && k < 0.7) { c.globalAlpha = 0.22; c.drawImage(I, x + (0.02 + rnd(3) * 0.03) * w, y - 0.01 * h, dw * 1.03, dh * 1.03); c.globalAlpha = 1 }   // 二重写し
   }
-  const L = S.lunge, lk = cl((te - L) / 0.2)
-  if (te < L) {
-    // ---- 扉が開く・戸口に立つ ----
-    const B = IMG.bg_office, kk = B.naturalWidth / W
-    c.drawImage(B, 0, 0, W, H)
-    const ot = S.window ? te - 0.6 : te, op = S.open * ease(cl(ot / 0.5)), ak = cl((te - 0.5) / Math.max(0.2, L - 0.5))
-    if (S.monitor) {   // モニターに顔
-      for (const [x, y, w, h] of [[22, 122, 62, 54], [102, 130, 46, 40]]) {
-        c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = '#000'; c.fillRect(x, y, w, h)
-        const F = IMG.g_cam_face, z = lerp(0.9, 1.6, te / L), fw = w * z, fh = fw * F.naturalHeight / F.naturalWidth
-        if (calm || hash(Math.floor(t * 18) + x) > 0.25) { c.globalAlpha = 0.85; c.drawImage(F, x + (w - fw) / 2 + jit(1, 2), y + (h - fh) * 0.45, fw, fh) }
-        c.globalAlpha = 0.45; c.drawImage(noise[(t * 20 | 0) % 4], x, y, w, h); c.restore()
-      }
-      if (te > 0.6) { c.globalAlpha = 0.12 * ak; const F = IMG.g_cam_face; c.drawImage(F, 40, -30, 240, 240 * F.naturalHeight / F.naturalWidth); c.globalAlpha = 1 }
-    } else {
-      for (const [x, y, w, h] of [[22, 122, 62, 54], [102, 130, 46, 40]]) { c.globalAlpha = 0.55; c.drawImage(noise[(t * 20 | 0) % 4], x, y, w, h); c.globalAlpha = 1 }
-    }
-    if (S.window && te < 0.75) {   // 小窓で笑う
-      c.save(); c.beginPath(); c.rect(...WIN); c.clip(); c.fillStyle = '#050505'; c.fillRect(...WIN)
-      const F = IMG.d_emp_peek; if (F && F.naturalWidth) { const fw = 64, fh = fw * F.naturalHeight / F.naturalWidth; c.drawImage(F, WIN[0] + WIN[2] / 2 - fw / 2 + jit(2, 1.5), WIN[1] + 24 - fh * 0.43, fw, fh) }
-      c.restore()
-    }
-    if (op > 0.005) {
-      const gap = DW * op * 0.86, pw = DW - gap
-      const cg = c.createLinearGradient(0, DY0, 0, DY1); cg.addColorStop(0, '#0a0d0d'); cg.addColorStop(0.75, '#171c1b'); cg.addColorStop(1, '#050606')
-      c.fillStyle = cg; c.fillRect(DX0, DY0, DW, DY1 - DY0)
-      // 戸口の人
-      c.save(); c.beginPath(); c.rect(DX0, DY0, gap, DY1 - DY0); c.clip()
-      const gx = S.open < 0.5 ? DX0 + gap * 0.62 : DX0 + gap / 2 + jit(3, S.still ? 0 : 1.2)
-      if (S.body === 'd_emp_peek' && ok('d_emp_peek')) { const F = IMG.d_emp_peek, fw = lerp(84, 110, ak), fh = fw * F.naturalHeight / F.naturalWidth, y0 = DY0 + 52 - fh * 0.43, yb = y0 + fh; c.drawImage(F, gx - fw / 2, y0, fw, fh); const fg = c.createLinearGradient(0, yb - fh * 0.35, 0, yb); fg.addColorStop(0, 'rgba(12,15,15,0)'); fg.addColorStop(1, 'rgba(12,15,15,1)'); c.fillStyle = fg; c.fillRect(DX0, yb - fh * 0.35, DW, fh * 0.35); c.fillStyle = '#0c0f0f'; c.fillRect(DX0, yb - 0.5, DW, DY1 - yb + 1) }
-      else if (S.body && ok(S.body)) { const I = IMG[S.body], h = lerp(172, 210, S.still ? ak * 0.6 : ak), w = h * I.naturalWidth / I.naturalHeight; c.globalAlpha = cl(op * 3); c.drawImage(I, gx - w / 2, DY1 + lerp(0, 22, ak) - h, w, h); c.globalAlpha = 1 }
-      c.restore()
-      // 扉の板（右の蝶番で内へ開く）
-      c.drawImage(B, DX0 * kk, DY0 * kk, DW * kk, (DY1 - DY0) * kk, DX1 - pw, DY0, pw, DY1 - DY0)
-      c.fillStyle = `rgba(0,0,0,${0.35 * op})`; c.fillRect(DX1 - pw, DY0, pw, DY1 - DY0)
-    }
-    if (S.dark) {   // 照明が落ちる → 暗がりから影が立ち上がる
-      const off = te < 0.18 ? (hash(Math.floor(t * 40)) > 0.5 ? 0.3 : 0.85) : 0.9
-      c.fillStyle = `rgba(0,0,0,${calm ? 0.9 : off})`; c.fillRect(0, 0, W, H)
-      if (te > 0.45 && ok('g_shadow')) {
-        const g = c.createRadialGradient(160, 120, 10, 160, 120, 130); g.addColorStop(0, 'rgba(110,126,124,.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H)
-        const I = IMG.g_shadow, h = lerp(120, 240, ak), w = h * I.naturalWidth / I.naturalHeight; c.globalAlpha = cl((te - 0.45) / 0.4); c.drawImage(I, 160 - w / 2, 235 - h + lerp(0, 40, ak), w, h); c.globalAlpha = 1
-      }
-    } else {   // 照明がまたたく
-      const fl = calm ? 0.25 * cl(te / 0.6) : (hash(Math.floor(t * 14)) > 0.7 ? 0.55 : 0.12) * (S.still ? 0.4 : 1)
-      c.fillStyle = `rgba(0,0,0,${fl})`; c.fillRect(0, 0, W, H)
-    }
-    noiseA = 0.08 + 0.1 * ak
-  } else {
-    // ---- 迫る ----
-    const F = IMG[S.face]
-    c.fillStyle = S.dark ? '#000' : '#050606'; c.fillRect(0, 0, W, H)
-    if (S.dark) { const g = c.createRadialGradient(160, 120, 10, 160, 120, 170); g.addColorStop(0, 'rgba(165,178,174,.95)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H) }
-    if (F && F.naturalWidth) {
-      const grow = te < L + 0.2 ? lerp(0.55, 1, ease(lk)) : 1 + (te - L - 0.2) * 0.12
-      const fwT = (S.monitor ? 175 : S.dark ? 105 : S.still ? 128 : 150) * grow, sc2 = fwT / (S.fw * F.naturalWidth), dw = F.naturalWidth * sc2, dh = F.naturalHeight * sc2
-      const sh = te < L + 0.6 ? 7 : 3
-      c.save(); c.translate(160 + jit(4, sh), (S.monitor ? 118 : 108) + jit(5, sh)); if (S.twist) c.rotate(0.5 + (calm ? 0 : (hash(Math.floor(t * 9)) - 0.5) * 0.22))
-      c.drawImage(F, -S.fx * dw, -S.fy * dh, dw, dh)
-      if (S.dark) { c.fillStyle = 'rgba(205,214,208,.85)'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * fwT * 0.16, -fwT * 0.02, fwT * 0.045, fwT * 0.02, 0, 0, 7); c.fill() } }
-      c.restore()
-      c.fillStyle = 'rgba(10,30,28,.18)'; c.fillRect(0, 0, W, H)
-    }
-    if (!calm && hash(Math.floor(t * 22)) > 0.78) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, 0, W, H) }
-    if (!calm) for (let i = 0; i < 3; i++) { const y = Math.floor(hash(Math.floor(t * 24) + i * 7) * H), h = 3 + Math.floor(hash(i + Math.floor(t * 24)) * 9); c.drawImage(c.canvas, 0, y, W, h, jit(6 + i, 22), y, W, h) }
-    noiseA = te < L + 0.06 ? 0.9 : te >= 2.05 ? 0.35 + (te - 2.05) / 0.35 * 0.65 : 0.22
-    if (te >= 2.05) { c.fillStyle = `rgba(0,0,0,${cl((te - 2.05) / 0.35) * 0.7})`; c.fillRect(0, 0, W, H) }
+  // 監視カメラの青緑と、四隅の暗がり
+  c.fillStyle = 'rgba(8,30,26,.22)'; c.fillRect(0, 0, w, h)
+  const vg = c.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.3, w / 2, h * 0.45, Math.max(w, h) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.75)'); c.fillStyle = vg; c.fillRect(0, 0, w, h)
+  if (!calm) {
+    if (k < 0.07) { c.fillStyle = `rgba(235,245,238,${0.85 * (1 - k / 0.07)})`; c.fillRect(0, 0, w, h) }   // 出た瞬間の閃光（1回だけ）
+    const tear = k < 0.6 ? 4 : hash(Math.floor(t * 12)) > 0.7 ? 2 : 0   // 横に裂ける
+    for (let i = 0; i < tear; i++) { const yy = Math.floor((hash(Math.floor(t * 24) + i * 7) * h)), hh = Math.floor((0.01 + hash(i + Math.floor(t * 24)) * 0.05) * h); c.drawImage(el, 0, yy, w, hh, rnd(5 + i) * w * 0.14, yy, w, hh) }
+    if ((k > 0.62 && k < 0.67) || (k > 1.12 && k < 1.16)) { c.fillStyle = 'rgba(0,0,0,.88)'; c.fillRect(0, 0, w, h) }   // 2回だけ暗転（1秒に3回を超えて点滅させない）
   }
-  post(noiseA, t)
+  const tail = Math.max(0, (k - (end - 0.42)) / 0.4)
+  if (noise.length) { c.globalAlpha = Math.min(0.95, (k < 0.05 ? 0.5 : 0.13) + tail * 0.85); c.drawImage(noise[(t * 20 | 0) % noise.length], 0, 0, w, h); c.globalAlpha = 1 }
+  if (tail > 0) { c.fillStyle = `rgba(0,0,0,${tail * 0.6})`; c.fillRect(0, 0, w, h) }
 }

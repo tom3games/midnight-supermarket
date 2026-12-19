@@ -40,7 +40,8 @@ const fit = p => p.evaluate(() => {
   return { H, over: over.slice(0, 6), txt: txt.slice(0, 6) }
 })
 async function toPlay(p, mic = 'no') {
-  await p.click('#bStart'); await p.waitForSelector('#vNotice:not([hidden])'); await p.click('#bNoticeOk')
+  await p.click('#bStart'); await p.waitForSelector('#vNotice:not([hidden])')
+  for (let i = 0; i < 3; i++) await p.click('#bNoticeNext')   // 貼り紙は2件ずつ3ページ
   await p.waitForSelector('#vMic:not([hidden])')
   await p.click(mic === 'no' ? '#bMicNo' : '#bMicYes')
 }
@@ -55,11 +56,14 @@ for (const [en, E] of engines) {
       const bad = []
       const chk = async tag => { const f = await fit(p); if (f.over.length || f.txt.length) bad.push(tag + JSON.stringify(f)) }
       await chk('title'); await p.screenshot({ path: `shots/${en}-${nm}-1title.png` })
-      await p.click('#bStart'); await p.waitForSelector('#vNotice:not([hidden])'); await chk('notice'); await p.screenshot({ path: `shots/${en}-${nm}-2notice.png` })
-      await p.click('#bNoticeOk'); await chk('mic'); await p.screenshot({ path: `shots/${en}-${nm}-3mic.png` })
+      await p.click('#bStart'); await p.waitForSelector('#vNotice:not([hidden])')
+      const pages = []
+      for (let i = 1; i <= 3; i++) { await p.waitForTimeout(320); await chk('notice' + i); pages.push(await p.evaluate(() => [document.getElementById('nPg').textContent, document.querySelectorAll('#nL li').length, document.getElementById('bNoticeNext').textContent.trim()])); await p.screenshot({ path: `shots/${en}-${nm}-2notice${i}.png` }); await p.click('#bNoticeNext') }
+      if (JSON.stringify(pages.map(x => [x[0], x[1]])) !== '[["1/3",2],["2/3",2],["3/3",2]]') bad.push('pages ' + JSON.stringify(pages))
+      await chk('mic'); await p.screenshot({ path: `shots/${en}-${nm}-3mic.png` })
       await p.click('#bMicNo'); await p.waitForSelector('#vPlay:not([hidden])'); await p.waitForTimeout(300)
       for (const cam of [1, 2, 3, 4, 5]) { await p.click(`#c${cam}`); await p.waitForTimeout(150) }
-      await p.click('#bOffice'); await chk('play')
+      await chk('play')
       await p.evaluate(() => { ms.dbg.step(150); ms.dbg.spawn('FACELESS_MAN') }); await p.click('#c3'); await p.waitForTimeout(250)
       await p.screenshot({ path: `shots/${en}-${nm}-4play.png` })
       await p.evaluate(() => { ms.input({ type: 'door' }); ms.dbg.spawn('WHITE_WOMAN') }); await p.click('#c2'); await p.waitForTimeout(150); await chk('play2')
@@ -95,18 +99,25 @@ for (const [en, E] of engines) {
     await p.click('#bRetry'); await p.waitForSelector('#vPlay:not([hidden])'); const t0 = await p.evaluate(() => ({ t: ms.G.t, c: ms.G.complaints, ended: ms.G.ended }))
     expect(t0.t < 1 && !t0.ended && t0.c === 0, JSON.stringify(t0)); await p.context().close(); return r
   })
-  if (want('press')) await t(`${en} 本物の指で押す: 4つの設備・クールダウン中は効かない・放送は長押し`, async () => {
+  if (want('press')) await t(`${en} 本物の指で押す: 4つの設備・クールダウン中は効かない・放送は切り替え・カメラごとのボタン`, async () => {
     const p = await open(browser, { hasTouch: true }, '?seed=9')
     await toPlay(p); await p.waitForSelector('#vPlay:not([hidden])')
-    await p.evaluate(() => ms.dbg.pause(true))
-    const tap = async id => { const b = await p.$(id); const r = await b.boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2) }
+    await p.evaluate(() => { ms.dbg.pause(true); window.__clk = []; for (const id of ['kDoor', 'kBc', 'kLights']) document.getElementById(id).addEventListener('click', () => __clk.push(id)) })
+    const tap = async id => { await p.waitForSelector(id + ':not([hidden])'); const b = await p.$(id); const r = await b.boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(60) }
     await tap('#kDoor'); const d1 = await p.evaluate(() => ms.G.eq.door.on)
     await tap('#kDoor'); await tap('#kDoor'); const d2 = await p.evaluate(() => ({ on: ms.G.eq.door.on, cd: ms.G.eq.door.cdUntil - ms.G.t }))
     await tap('#c3'); await tap('#kLights'); const l1 = await p.evaluate(() => ms.G.eq.lights.on)
-    await tap('#c1'); await tap('#kOffice'); const o1 = await p.evaluate(() => ms.G.eq.office.on)
-    const b = await (await p.$('#kBc')).boundingBox(); await p.mouse.move(b.x + 20, b.y + 20); await p.mouse.down()
-    await p.evaluate(() => { ms.dbg.pause(false) }); await p.waitForTimeout(400); const bc = await p.evaluate(() => ms.G.eq.bc.on); await p.mouse.up(); const bc2 = await p.evaluate(() => ms.G.eq.bc.on)
-    expect(d1 && !d2.on && d2.cd > 7 && l1 && o1 && bc && !bc2, JSON.stringify({ d1, d2, l1, o1, bc, bc2 })); expect(!p.errs.length, p.errs.join('|')); await p.context().close(); return true
+    await tap('#kLights'); await tap('#c5'); await tap('#kOffice'); const o1 = await p.evaluate(() => ms.G.eq.office.on); await tap('#kOffice')
+    // 放送は切り替え: 1回押すと始まり、離しても続き、もう1回で止まる
+    await tap('#kBc'); await p.evaluate(() => { ms.dbg.pause(false) }); await p.waitForTimeout(400); const bc = await p.evaluate(() => ms.G.eq.bc.on); await tap('#kBc'); const bc2 = await p.evaluate(() => ms.G.eq.bc.on)
+    await p.evaluate(() => { ms.dbg.pause(true) })
+    // そのカメラで使える設備だけ出る（2026-12-20）。監視室の画面は一覧に無い
+    const vis = {}
+    for (const c of [1, 2, 3, 4, 5]) { await tap('#c' + c); await p.waitForTimeout(80); vis[c] = await p.evaluate(() => ['kBc', 'kDoor', 'kLights', 'kOffice'].filter(id => !document.getElementById(id).hidden).join(',')) }
+    const exp = { 1: 'kBc,kDoor', 2: 'kBc,kDoor', 3: 'kBc,kLights', 4: 'kBc,kLights', 5: 'kBc,kOffice' }
+    const noOffice = await p.evaluate(() => !document.getElementById('bOffice') && ms.input({ type: 'door' }) === false)
+    expect(JSON.stringify(vis) === JSON.stringify(exp) && noOffice, JSON.stringify({ vis, noOffice }))
+    expect(d1 && !d2.on && d2.cd > 7 && l1 && o1 && bc && !bc2, JSON.stringify({ d1, d2, l1, o1, bc, bc2, clk: await p.evaluate(() => __clk) })); expect(!p.errs.length, p.errs.join('|')); await p.context().close(); return true
   })
   if (want('pause')) await t(`${en} 裏に回ると止まり、押すまで進まない`, async () => {
     const p = await open(browser, {}, '?seed=4'); await toPlay(p); await p.waitForSelector('#vPlay:not([hidden])'); await p.waitForTimeout(300)
@@ -124,19 +135,22 @@ for (const [en, E] of engines) {
   // やられる瞬間（2026-12-19）: 6種それぞれ、扉→迫る（叫び）→砂嵐→日報。聞かれた時は前置きつき
   if (want('death')) for (const [ty, how] of [['WHITE_WOMAN'], ['FACELESS_MAN'], ['FAKE_CUSTOMER', 'heard'], ['WAREHOUSE_SHADOW'], ['FAKE_EMPLOYEE'], ['CAMERA_WOMAN']]) await t(`${en} やられる瞬間 ${ty}${how ? '（聞かれた）' : ''}`, async () => {
     const p = await open(browser, {}, '?seed=13'); await toPlay(p); await p.waitForSelector('#vPlay:not([hidden])'); await p.waitForTimeout(300)
-    const lum = () => p.evaluate(() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, 320, 240).data, o = []; for (let y = 0; y < 240; y += 8) for (let x = 0; x < 320; x += 8) { let s = 0; for (let j = 0; j < 8; j += 2) for (let i = 0; i < 8; i += 2) { const q = ((y + j) * 320 + x + i) * 4; s += d[q] + d[q + 1] + d[q + 2] } o.push(s / 48) } return o })
+    // 画面全体の顔: #jump が画面いっぱいに出て、中身が真っ黒でない（明るさのばらつき）
+    const jump = () => p.evaluate(() => { const c = document.getElementById('jump'), r = c.getBoundingClientRect(); if (c.hidden) return { shown: false }; const x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, s = 0, s2 = 0; for (let q = 0; q < d.length; q += 4 * 97) { const v = (d[q] + d[q + 1] + d[q + 2]) / 3; n++; s += v; s2 += v * v } const m = s / n; return { shown: true, full: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, mean: Math.round(m), sd: Math.round(Math.sqrt(s2 / n - m * m)) } })
     const t0 = Date.now(); await p.evaluate(([ty, how]) => ms.dbg.kill(ty, how || null), [ty, how])
     await p.waitForFunction(() => !!ms.UI.death, null, { timeout: 2000 }); const st = await p.evaluate(() => ({ d: !!ms.UI.death, pre: ms.UI.death.pre }))
-    // 戸口の頃と、迫った後の絵を比べる（同じ絵のままなら演出が出ていない）
-    await p.waitForFunction(() => ms.UI.death && ms.UI.death.te > 0.3, null, { timeout: 3000 }); const a = await lum()
-    await p.waitForFunction(() => ms.UI.death && ms.UI.death.te > 1.75, null, { timeout: 4000 }); const b2 = await lum()
+    // 間の間はまだ出ない・その後すぐ画面全体に出る
+    const a = await jump()
+    await p.waitForFunction(() => ms.UI.death && ms.UI.death.te > 0.6, null, { timeout: 3000 }); const b2 = await jump()
     await p.screenshot({ path: `shots/${en}-death-${ty}.png` })
     await p.waitForSelector('#vEnd:not([hidden])', { timeout: 6000 }); const ms2 = Date.now() - t0
     const r = await p.evaluate(() => ({ scream: Snd.played.scream || 0, death: Snd.played.death || 0, te: +ms.UI.death.te.toFixed(2), head: document.getElementById('eHead').className, mimic: Snd.played.mimic || 0, breath: Snd.played.breath || 0 }))
     expect(st.d && (how ? st.pre === 0.5 : st.pre === 0), 'start ' + JSON.stringify(st))
-    expect(r.scream >= 1 && r.death === 1 && r.head === 'dead' && r.te >= 2.5, JSON.stringify(r))
-    expect(ms2 >= 2400 && ms2 <= (how ? 4300 : 3800), 'len ' + ms2)
-    const diff = Math.round(a.reduce((m, v, i) => m + Math.abs(v - b2[i]), 0) / a.length); expect(diff >= 10, 'same picture ' + diff)
+    expect(r.scream >= 1 && r.death === 1 && r.head === 'dead' && r.te >= 1.9, JSON.stringify(r))
+    expect(ms2 >= 1800 && ms2 <= (how ? 3800 : 3300), 'len ' + ms2)
+    expect(!a.shown && b2.shown && b2.full && b2.sd >= 8, 'jump ' + JSON.stringify({ a, b2 }))
+    const hid = await p.evaluate(() => document.getElementById('jump').hidden); expect(hid, 'jump left on result')
+    const diff = b2.sd
     expect(!how || r.breath + r.mimic >= 1, 'heard prefix')
     expect(!p.errs.length, p.errs.slice(0, 3).join(' | ')); await p.context().close(); return { ms: ms2, diff }
   })

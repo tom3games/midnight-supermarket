@@ -1,10 +1,10 @@
 // 画面・音・保存・図鑑。中身の計算は core.js、絵は render.js、マイクは mic.js
 import { CFG, GHOST_IDS, DEATH_IDS } from './config.js?v=1'
-import { createGame, step, input, setVoice, clock, remaining, spawn, viewing } from './core.js?v=1'
-import { initRender, render, ghostShot, resetRender, preloadImages, renderDeath, deathSpec, DEATH_LEN } from './render.js?v=3'
+import { createGame, step, input, setVoice, clock, remaining, spawn, viewing } from './core.js?v=2'
+import { initRender, render, ghostShot, resetRender, preloadImages, preloadJump, renderJump, JUMP_BEAT, DEATH_LEN } from './render.js?v=4'
 import { Mic } from './mic.js?v=1'
-import { T } from './i18n.js?v=1'
-import { makeBot } from './bots.js?v=1'
+import { T } from './i18n.js?v=2'
+import { makeBot } from './bots.js?v=2'
 
 window.__jsUp = 1
 const $ = id => document.getElementById(id)
@@ -67,10 +67,9 @@ function texts() {
   $('bLang').textContent = L.lang; $('tJa').textContent = L.title; $('tEn').textContent = L.titleEn; $('tCatch').textContent = L.catch
   $('bStart').textContent = L.start; $('bManual').textContent = L.manual; $('bBook').textContent = L.book; $('bSet').textContent = L.settings
   $('tStats').textContent = SV.plays ? L.stats(SV.plays, SV.clears) : ''
-  $('nH').textContent = L.notice.head; $('nS').textContent = L.notice.sub; $('nL').innerHTML = L.notice.items.map(s => `<li>${s}</li>`).join(''); $('nSign').textContent = L.notice.sign; $('bNoticeOk').textContent = L.notice.ok
+  $('nH').textContent = L.notice.head; $('nS').textContent = L.notice.sub; $('nSign').textContent = L.notice.sign; noticePage(UI.np || 0, false)
   $('mH').textContent = L.micAsk.head; $('mB').textContent = L.micAsk.body; $('mP').textContent = L.micAsk.privacy; $('bMicYes').textContent = L.micAsk.yes; $('bMicNo').textContent = L.micAsk.no
   for (let i = 1; i <= 6; i++) { const b = $('c' + i); if (b) b.querySelector('small').textContent = L.cams[i] }
-  $('bOffice').querySelector('b').textContent = L.office; $('bOffice').querySelector('small').textContent = ''
   $('kBc').querySelector('b').textContent = L.eq.bc; $('kDoor').querySelector('b').textContent = L.eq.door; $('kLights').querySelector('b').textContent = L.eq.lights; $('kOffice').querySelector('b').textContent = L.eq.office
   $('smH').textContent = L.manualHead; $('smF').textContent = L.manualFoot
   $('smL').innerHTML = GHOST_IDS.map((g, i) => `<div class="rule"><i>${i + 1}</i><span>${L.rules[g]}</span></div>`).join('')
@@ -88,8 +87,23 @@ function titleBg() {
 }
 $('bLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; SV.lang = lang; save(); texts() }
 $('bSnd').onclick = () => { SV.muted = !SV.muted; Snd.setMute(SV.muted); save(); texts() }
-$('bStart').onclick = () => { Snd.init(); sfx('sw'); if (SV.tut && UI.micChosen != null) return beginShift(); show('vNotice') }
-$('bNoticeOk').onclick = () => { SV.tut = 1; save(); show('vMic'); $('micMsg').textContent = '' }
+$('bStart').onclick = () => { Snd.init(); sfx('sw'); if (SV.tut && UI.micChosen != null) return beginShift(); noticePage(0, false); show('vNotice') }
+// 勤務前の貼り紙: 2件ずつ。右のボタンで次へ、最後のページで了解（2026-12-20 本人。読んでいる間に下の広告が読み込まれる）
+const NOTICE_PER = 2
+function noticePage(i, anim = true) {
+  const items = L.notice.items, n = Math.ceil(items.length / NOTICE_PER)
+  UI.np = Math.max(0, Math.min(n - 1, i))
+  const ol = $('nL'); ol.start = UI.np * NOTICE_PER + 1
+  ol.innerHTML = items.slice(UI.np * NOTICE_PER, UI.np * NOTICE_PER + NOTICE_PER).map((t, k) => `<li${UI.np * NOTICE_PER + k === 4 ? ' class="warn"' : ''}>${t}</li>`).join('')
+  if (anim) { ol.classList.remove('in'); void ol.offsetWidth; ol.classList.add('in') }
+  $('nPg').textContent = `${UI.np + 1}/${n}`
+  $('bNoticeNext').firstElementChild.textContent = UI.np < n - 1 ? L.notice.next : L.notice.ok
+}
+$('bNoticeNext').onclick = () => {
+  const n = Math.ceil(L.notice.items.length / NOTICE_PER)
+  if (UI.np < n - 1) { sfx('sw', { vol: 0.4 }); return noticePage(UI.np + 1) }
+  SV.tut = 1; save(); show('vMic'); $('micMsg').textContent = ''
+}
 $('bMicNo').onclick = () => { UI.micMode = false; UI.micChosen = false; beginShift() }
 $('bMicYes').onclick = async () => {
   try { await Mic.request(); UI.micMode = true; UI.micChosen = true; if (SV.calib) { Mic.floorDb = SV.calib[0]; Mic.voiceDb = SV.calib[1]; Mic.sens = SV.micSens; Mic.setThresholds(); beginShift() } else calibrate() }
@@ -116,35 +130,37 @@ async function beginShift() {
   const seed = Q.get('seed') ? +Q.get('seed') : undefined
   UI.G = createGame({ seed, mic: UI.micMode && Mic.on })
   UI.newFound = []; UI.endShown = false; UI.knockAt = 0; UI.mimicAt = 0; UI.pending = []; UI.bcHeld = false; UI.death = null; UI.ofx = null; UI.ofxCd = 4; UI.pres = { step: {}, door: {}, far: 3 }; UI.botObj = UI.botKind ? makeBot(UI.botKind, UI.G.seed) : null
-  $('toast').innerHTML = ''; resetRender()
-  show('vPlay'); SV.plays++; save()
+  $('toast').innerHTML = ''; resetRender(); $('jump').hidden = true
+  show('vPlay'); hud(UI.G); SV.plays++; save()   // ボタン列を最初のコマから今のカメラに合わせる（全部並んだ一瞬に押すとずれる）
   Snd.init(); bedLevel(1, 0.05); bed(true); bgmRate(1)
   $('kBc').classList.toggle('hint', SV.plays <= 1)
   UI.last = performance.now()
   window.__msPlaying = true
 }
 
-// 設備のボタン。放送は押している間だけ（スマホでも長押し）。他は押すたびに入／切
+// 設備のボタン。全部押すたびに入／切（放送も 2026-12-20 本人「押してる間より切り替えで」）
 const kBc = $('kBc')
-const bcDown = e => { e.preventDefault(); if (!UI.G || UI.paused) return; UI.bcHeld = true; if (input(UI.G, { type: 'bcStart' })) onBcStart() }
-const bcUp = e => { if (e) e.preventDefault(); if (!UI.bcHeld) return; UI.bcHeld = false; if (UI.G) input(UI.G, { type: 'bcEnd' }) }
-kBc.addEventListener('pointerdown', bcDown); kBc.addEventListener('pointerup', bcUp); kBc.addEventListener('pointercancel', bcUp); kBc.addEventListener('pointerleave', bcUp)
+function bcToggle() {
+  const G = UI.G; if (!G || UI.paused || G.ended) return
+  if (G.eq.bc.on) { UI.bcHeld = false; input(G, { type: 'bcEnd' }); return }
+  if (G.eq.bc.needRelease) input(G, { type: 'bcEnd' })   // 長さの上限で止まった後
+  if (input(G, { type: 'bcStart' })) { UI.bcHeld = true; onBcStart() }
+}
+const bcUp = () => { if (UI.G && UI.G.eq.bc.on) input(UI.G, { type: 'bcEnd' }); UI.bcHeld = false }
+kBc.addEventListener('click', bcToggle)
 kBc.addEventListener('contextmenu', e => e.preventDefault())
 function onBcStart() { sfx('chime', { vol: 0.5, jitter: 0 }); if (UI.G.mic) Mic.recStart(); UI.G.hasVoice = UI.G.hasVoice || !!Mic.lastClip }
 const press = (id, type) => $(id).addEventListener('click', () => { if (UI.G && !UI.paused) input(UI.G, { type }) })
 press('kDoor', 'door'); press('kLights', 'lights'); press('kOffice', 'office_lock')
-for (const b of document.querySelectorAll('#map [data-cam]')) b.addEventListener('click', () => { if (UI.G && !UI.paused) input(UI.G, { type: 'cam', cam: +b.dataset.cam }) })
-$('bOffice').addEventListener('click', () => { if (UI.G && !UI.paused) input(UI.G, { type: 'office' }) })
-// PC のキー: 1〜5 カメラ / O 監視室 / スペース 放送 / D 入口 / L 消灯 / K 監視室ロック
+for (const b of document.querySelectorAll('#map [data-cam]')) b.addEventListener('click', () => { if (UI.G && !UI.paused && input(UI.G, { type: 'cam', cam: +b.dataset.cam })) hud(UI.G) })
+// PC のキー: 1〜5 カメラ / スペース 放送 / D 入口 / L 消灯 / K 監視室ロック（監視室の画面は選べない: 2026-12-20 本人）
 addEventListener('keydown', e => {
   if (UI.view !== 'vPlay' || !UI.G || UI.paused || e.repeat) return
   const k = e.key.toLowerCase()
   if (k >= '1' && k <= '6') input(UI.G, { type: 'cam', cam: +k })
-  else if (k === 'o' || k === '0') input(UI.G, { type: 'office' })
-  else if (k === ' ') { e.preventDefault(); bcDown(e) }
+  else if (k === ' ') { e.preventDefault(); bcToggle() }
   else if (k === 'd') input(UI.G, { type: 'door' }); else if (k === 'l') input(UI.G, { type: 'lights' }); else if (k === 'k') input(UI.G, { type: 'office_lock' })
 })
-addEventListener('keyup', e => { if (e.key === ' ' && UI.view === 'vPlay') bcUp(e) })
 
 // マニュアル（読んでいる間も時間は進む: 仕様21）
 const sheet = (id, on) => { $(id).hidden = !on }
@@ -184,7 +200,7 @@ function frame(now) {
   }
   handleEvents(G)
   if (!UI.paused && !G.ended) { presence(G, dt); officeFx(G, dt) }
-  if (UI.death) { const d = UI.death; d.te = now / 1000 - d.t0; deathSound(d); renderDeath(G, now / 1000, d) }
+  if (UI.death) { const d = UI.death; d.te = now / 1000 - d.t0; deathSound(d); if (d.te >= JUMP_BEAT) { const j = $('jump'); j.hidden = false; renderJump(j, now / 1000, d) } }   // 間の間は監視カメラの絵を止めたまま
   else render(G, now / 1000, { camName: c => L.cams[c], broken: L.broken, onScare: onScare, ofx: UI.ofx })
   hud(G)
   if (G.ended && !UI.endShown) { UI.endShown = true; setTimeout(() => finish(G), G.ended.kind === 'win' ? 600 : UI.death ? (DEATH_LEN + UI.death.pre) * 1000 + 80 : 1500) }
@@ -229,27 +245,27 @@ function handleEvents(G) {
   { const sl = Snd.loops.store; if (sl && sl.g) try { sl.g.gain.setTargetAtTime(G.power > 0 && (viewing(G, 3) || viewing(G, 2)) ? 0.14 * vol('sfx') : 0.03 * vol('sfx'), Snd.now(), 0.3) } catch (e) {} }
   if (G.power > 0 && !G.ended) { bgmRate(near ? 0.93 : 1); const l = Snd.loops.bgm; if (l && l.g) try { l.g.gain.setTargetAtTime(door ? 0.0001 : 0.3 * vol('bgm'), Snd.now(), 0.3) } catch (e) {} }
 }
-// ---------- やられる瞬間（絵は render.js の renderDeath）----------
-// 聞かれて死んだ時（how === 'heard'）は、0.5秒の暗がりで自分の声を一瞬鳴らしてから始める
+// ---------- やられる瞬間（絵は render.js の renderJump）----------
+// 2026-12-20 本人「バッ！と出てきて襲われる感じ」「スマホの画面全体に相手の顔」「ドアが揺れて、これから襲われるってわかる」:
+// 扉が開く前置きをやめた。音が消えて映像が止まる一瞬の間（JUMP_BEAT 秒）→ いきなり画面全体に顔＋叫び → 砂嵐 → 日報
+// 聞かれて死んだ時（how === 'heard'）は、その前に 0.5秒の暗がりで自分の声を一瞬鳴らす
 function startDeath(type, how) {
   const pre = how === 'heard' ? 0.5 : 0
   UI.death = { type, how, pre, t0: performance.now() / 1000 + pre, te: -pre, calm: CALM(), done: {} }
-  UI.ofx = null; bedLevel(0.04, 0.12)
+  UI.ofx = null; bedLevel(0, 0.04); Snd.duck(0.0, 0.4)
   if (pre) { if (!playMimic(false)) sfx('breath', { vol: 0.6 }) }
   Snd.played.death = (Snd.played.death || 0) + 1
 }
+const SCREAM_RATE = { WHITE_WOMAN: 0.85, FACELESS_MAN: 0.55, FAKE_CUSTOMER: 0.75, WAREHOUSE_SHADOW: 0.6, FAKE_EMPLOYEE: 0.95, CAMERA_WOMAN: 0.8 }
 function deathSound(d) {
-  const S = deathSpec(d.type), te = d.te, once = (k, at, f) => { if (te >= at && !d.done[k]) { d.done[k] = 1; f() } }
-  once('open', 0, () => {
-    if (S.dark) { sfx('sw', { vol: 0.9, rate: 0.6 }); sfx('st', { vol: 0.35, rate: 0.7 }) }
-    else if (S.monitor) sfx('st', { vol: 0.55, rate: 0.85 })
-    else if (S.window) sfx('knock', { vol: 0.85, pan: 0.6 })
-    else { sfx('dopen', { vol: 0.5, pan: 0.6 }); sfx('creak', { vol: 0.8, pan: 0.55, rate: S.still ? 0.7 : 0.85, delay: 0.08 }) }
+  const te = d.te, once = (k, at, f) => { if (te >= at && !d.done[k]) { d.done[k] = 1; f() } }
+  once('hit', JUMP_BEAT, () => {
+    const r = SCREAM_RATE[d.type] || 0.8
+    sfx('scream', { vol: 1, rate: r, jitter: 0.02 }); sfx('scream', { vol: 0.6, rate: r * 0.8, jitter: 0.02, delay: 0.03 })
+    sfx('st', { vol: 0.9, rate: 1.15 }); sfx('dopen', { vol: 0.9, rate: 1.3 })
+    Snd.played.scream = (Snd.played.scream || 0) + 1
   })
-  if (S.window) once('open2', 0.6, () => { sfx('unlock', { vol: 0.7, pan: 0.6 }); sfx('creak', { vol: 0.8, pan: 0.55, rate: 0.85, delay: 0.05 }) })
-  if (!S.still) once('breath', 0.55, () => sfx('breath', { vol: 0.42, rate: 0.9 }))
-  once('lunge', S.lunge, () => { sfx('scream', { vol: 0.55, rate: S.sr, jitter: 0.02 }); sfx('st', { vol: 0.6, rate: 1.1 }); Snd.played.scream = (Snd.played.scream || 0) + 1 })
-  once('static', 2.05, () => sfx('st', { vol: 0.65, rate: 0.8 }))
+  once('static', DEATH_LEN - 0.4, () => sfx('st', { vol: 0.7, rate: 0.8 }))
 }
 
 // ---------- 気配（音・監視室の画面の出来事）。読むだけで中身の状態は変えない ----------
@@ -350,19 +366,25 @@ function hud(G) {
   const hm = $('hMic'); hm.className = G.mic ? (G.voice.state === 'scream' ? 'scream' : G.voice.state === 'voice' || G.eq.bc.on ? 'talk' : 'on') : ''
   hm.querySelector('span').textContent = G.mic ? 'MIC' : L.micOff; hm.querySelector('u').style.display = G.mic ? '' : 'none'; hm.querySelector('u b').style.width = Mic.level() * 100 + '%'
   for (let i = 1; i <= 6; i++) { const b = $('c' + i); if (!b) continue; b.classList.toggle('on', G.view.mode === 'cam' && G.view.cam === i); b.disabled = !G.power }
-  $('bOffice').classList.toggle('on', G.view.mode === 'office')
-  if (!(G.anomalyNow && G.anomalyNow.id === 'A12')) { $('c6').hidden = true; if (G.view.cam === 6 && G.view.mode === 'cam') input(G, { type: 'office' }) }
-  key('kBc', 'bc', G, G.power ? '' : L.eqHint.noPower)
-  key('kDoor', 'door', G, G.power ? '' : L.eqHint.noPower)
-  const lv = G.view.mode === 'cam' && (G.view.cam === 3 || G.view.cam === 4)
-  key('kLights', 'lights', G, !G.power ? L.eqHint.noPower : !lv && !G.eq.lights.on ? L.eqHint.lights : '')
-  key('kOffice', 'office', G, G.power ? '' : L.eqHint.noPower)
+  if (!(G.anomalyNow && G.anomalyNow.id === 'A12')) { $('c6').hidden = true; if (G.view.cam === 6 && G.view.mode === 'cam') input(G, { type: 'cam', cam: G.lastCam || 1 }) }
+  // 今のカメラで使える設備だけ出す（2026-12-20 本人「その場所に合った対策のボタンのみ」）。入っている物は、止められるようにどこでも出す
+  const cam = G.view.mode === 'cam' && G.power ? G.view.cam : 0, E = G.eq
+  const vis = { kBc: (cam >= 1 && cam <= 5) || E.bc.on, kDoor: cam === 1 || cam === 2 || E.door.on, kLights: cam === 3 || cam === 4 || E.lights.on, kOffice: cam === 5 || E.office.on }
+  let any = false
+  for (const id in vis) { const el = $(id); if (el.hidden === vis[id]) el.hidden = !vis[id]; any = any || vis[id] }
+  const pm = $('panelMsg'), msg = !G.power ? L.eqHint.noPower : any ? '' : '—'
+  if (pm.hidden !== !msg) pm.hidden = !msg; if (msg && pm.textContent !== msg) pm.textContent = msg
+  key('kBc', 'bc', G, '')
+  key('kDoor', 'door', G, '')
+  key('kLights', 'lights', G, '')
+  key('kOffice', 'office', G, '')
   if (DEBUG) dbg(G)
 }
 function key(id, k, G, why) {
   const r = remaining(G, k), el = $(id), max = CFG.equip[k === 'bc' ? 'broadcast' : k].max
   el.classList.toggle('act', r.on); el.classList.toggle('cd', !r.on && r.cd > 0); el.classList.toggle('na', !!why && !r.on)
-  el.querySelector('small').textContent = r.on ? fmtCd(r.left) : r.cd > 0 ? fmtCd(r.cd) : why || (k === 'bc' ? L.eqHint.bc : '')
+  const sm = r.on ? (k === 'bc' ? fmtCd(r.left) + ' ' + L.eqHint.bcStop : fmtCd(r.left)) : r.cd > 0 ? fmtCd(r.cd) : why || (k === 'bc' ? L.eqHint.bc : '')
+  if (el.querySelector('small').textContent !== sm) el.querySelector('small').textContent = sm
   el.querySelector('.bar').style.width = r.on ? (r.left / max * 100) + '%' : '0'
 }
 
@@ -398,6 +420,7 @@ function finish(G) {
   $('eNew').innerHTML = `${R.newFound}: ${UI.newFound.length ? UI.newFound.join(' / ') : R.none}<br>${R.newAch}: ${got.length ? got.join(' / ') : R.none}<br>${G.mic ? R.mic : R.nomic}`
   const shot = ghostShot(); const img = $('eShot')
   if (shot && e.kind !== 'win') { img.src = shot.toDataURL('image/jpeg', 0.7); img.hidden = false } else { img.hidden = true }
+  $('jump').hidden = true
   UI.share = L.share(e.kind === 'win' ? null : tm, causeTx) + '\n' + L.tag
   show('vEnd')
 }
@@ -452,6 +475,7 @@ window.ms = {
 // ---------- 起動 ----------
 texts()
 const pre = preloadImages().then(titleBg)
+pre.then(() => setTimeout(preloadJump, 300))   // 全画面の顔は後から（起動を遅らせない）
 let ldp = 0
 const ld = setInterval(() => { ldp = Math.min(100, ldp + 25); $('ldBar').firstElementChild.style.width = ldp + '%' }, 80)
 $('ldTx').textContent = L.loading

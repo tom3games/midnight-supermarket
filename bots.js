@@ -28,10 +28,16 @@ function patrol(G, M, every, order = [1, 2, 3, 4, 5]) {
   M.camI = (M.camI + 1) % order.length; input(G, { type: 'cam', cam: order[M.camI] }); M.lastCamSwitch = G.t
 }
 
+// 2026-12-20 監視室の画面を選べなくした・ロックはそのカメラでしか掛けられない: 人と同じく先にカメラを切り替える
+const camTo = (G, c) => { if (G.view.mode !== 'cam' || G.view.cam !== c) input(G, { type: 'cam', cam: c }) }
+const lookAway = (G, cw) => camTo(G, cw.cam === 1 ? 2 : 1)
+const lockDoor = G => { if (G.view.mode !== 'cam' || (G.view.cam !== 1 && G.view.cam !== 2)) input(G, { type: 'cam', cam: 2 }); return input(G, { type: 'door' }) }
+const lockOffice = G => { camTo(G, 5); return input(G, { type: 'office_lock' }) }
+
 const BOTS = {
   idle() {},
-  doorSpam(G) { if (!G.eq.door.on) input(G, { type: 'door' }) },
-  officeSpam(G) { if (!G.eq.office.on) input(G, { type: 'office_lock' }) },
+  doorSpam(G) { if (!G.eq.door.on) lockDoor(G) },
+  officeSpam(G) { if (!G.eq.office.on) lockOffice(G) },
   bcSpam(G, M) { bcTick(G, M); if (!G.eq.bc.on) holdBroadcast(G, M, 3, 3) },
   lightSpam(G, M) {
     if (G.eq.lights.on) return
@@ -42,7 +48,7 @@ const BOTS = {
   oneCam(G) { if (G.view.mode !== 'cam' || G.view.cam !== 3) input(G, { type: 'cam', cam: 3 }) },
   holdAll(G, M) {
     if (!M.held) { M.held = input(G, { type: 'bcStart' }); if (M.held) say(G, M, true) }
-    if (G.t - (M.mash || 0) >= 0.1) { M.mash = G.t; input(G, { type: 'door' }); input(G, { type: 'office_lock' }); input(G, { type: 'cam', cam: 3 }); input(G, { type: 'lights' }); input(G, { type: 'bcStart' }) }
+    if (G.t - (M.mash || 0) >= 0.1) { M.mash = G.t; lockDoor(G); lockOffice(G); input(G, { type: 'cam', cam: 3 }); input(G, { type: 'lights' }); input(G, { type: 'bcStart' }) }
   },
   silent(G, M, dt) { smart(G, M, dt, { noBroadcast: true }) },
   correct(G, M, dt) { smart(G, M, dt, {}) },
@@ -56,21 +62,21 @@ function smart(G, M, dt, o) {
   const cw = find('CAMERA_WOMAN'), fe = find('FAKE_EMPLOYEE'), ww = find('WHITE_WOMAN'), fm = find('FACELESS_MAN'), fc = find('FAKE_CUSTOMER'), sh = find('WAREHOUSE_SHADOW')
   const atOffice = gh.find(g => ATT(g) || (g.loc === 5 && g.st === 'OFFICE_APPROACH' && g.timer < 1.5))
   // 1. カメラの中の女: 見ていたら離れて黙る
-  if (cw && (cw.st === 'FINAL')) { if (M.noticed(G, 'cwF', true) && G.view.mode !== 'office') input(G, { type: 'office' }); return }
-  if (cw && (cw.st === 'WARNING' || cw.st === 'STARING') && viewing(G, cw.cam)) { if (M.noticed(G, 'cw', true)) { input(G, { type: 'office' }); M.avoid = cw.cam } return }
+  if (cw && (cw.st === 'FINAL')) { if (M.noticed(G, 'cwF', true) && G.view.mode === 'cam' && G.view.cam === cw.cam) lookAway(G, cw); return }
+  if (cw && (cw.st === 'WARNING' || cw.st === 'STARING') && viewing(G, cw.cam)) { if (M.noticed(G, 'cw', true)) { lookAway(G, cw); M.avoid = cw.cam } return }
   // 2. 監視室の前: 施錠（偽物の客は先に放送で確かめる）
   const needLock = atOffice && !(atOffice.type === 'FAKE_CUSTOMER' && !atOffice.revealed)
   if (atOffice && atOffice.type === 'FAKE_CUSTOMER' && !atOffice.revealed && !o.noBroadcast && !E.bc.on) {
     if (M.noticed(G, 'fcO', true)) holdBroadcast(G, M, 2.2, 5)
   }
-  if (M.noticed(G, 'off', !!needLock) && !E.office.on) input(G, { type: 'office_lock' })
+  if (M.noticed(G, 'off', !!needLock) && !E.office.on) lockOffice(G)
   if (!atOffice && E.office.on && M.noticed(G, 'offU', !gh.some(g => g.loc === 5 && g.st !== 'RETREATING'))) input(G, { type: 'office_lock' })
   if (atOffice && (atOffice.type === 'FAKE_EMPLOYEE' || G.cfg.ghosts[atOffice.type].office?.silence)) { if (E.bc.on) { input(G, { type: 'bcEnd' }); say(G, M, false) } return }
   if (fe && fe.st === 'WARNING') return   // 足音: 黙って待つ
   // 3. 白い服の女: 入店しようとした瞬間に入口を施錠
   if (ww && ww.loc === 2) {
     if (G.view.cam !== 2 && M.noticed(G, 'ww2', true)) input(G, { type: 'cam', cam: 2 })
-    if (ww.st === 'ATTEMPTING_ENTRY' && !E.door.on && M.noticed(G, 'wwA', true)) input(G, { type: 'door' })
+    if (ww.st === 'ATTEMPTING_ENTRY' && !E.door.on && M.noticed(G, 'wwA', true)) lockDoor(G)
     if (E.door.on) return
   }
   if (E.door.on && (!ww || ww.loc !== 2) && M.noticed(G, 'doorU', true)) input(G, { type: 'door' })
@@ -110,15 +116,15 @@ function novice(G, M, dt) {
   // 驚くと声が出る
   if (cw && cw.st === 'STARING' && viewing(G, cw.cam) && !M.plan.cwReact) M.plan.cwReact = R() < 0.4 ? 'scream' : R() < 0.5 ? 'stare' : 'leave'
   if (M.plan.cwReact === 'scream' && G.mic && !M.screamed) { M.screamed = true; setVoice(G, 'scream'); M.voiceUntil = G.t + 0.8 }
-  if (M.plan.cwReact && cw && viewing(G, cw.cam) && M.noticed(G, 'cwLeave', true) && (M.plan.cwReact !== 'stare' || G.t - cw.t0 > 4)) input(G, { type: 'office' })
+  if (M.plan.cwReact && cw && viewing(G, cw.cam) && M.noticed(G, 'cwLeave', true) && (M.plan.cwReact !== 'stare' || G.t - cw.t0 > 4)) lookAway(G, cw)
   if (!cw) { M.plan.cwReact = null; M.screamed = false }
-  if (cw && cw.st === 'FINAL' && M.noticed(G, 'cwF', true) && G.view.mode !== 'office' && R() < 0.02) input(G, { type: 'office' })
+  if (cw && cw.st === 'FINAL' && M.noticed(G, 'cwF', true) && view === cw.cam && R() < 0.02) lookAway(G, cw)
   // 監視室の前の気配: 遅れて施錠。たまに「誰？」と返事をする
   const at = gh.find(ATT)
-  if (at && M.noticed(G, 'off', true) && !E.office.on) { input(G, { type: 'office_lock' }); if (G.mic && R() < 0.35) { setVoice(G, 'voice'); M.voiceUntil = G.t + 1.2 } }
+  if (at && M.noticed(G, 'off', true) && !E.office.on) { lockOffice(G); if (G.mic && R() < 0.35) { setVoice(G, 'voice'); M.voiceUntil = G.t + 1.2 } }
   if (E.office.on && !at && M.noticed(G, 'offU', true)) input(G, { type: 'office_lock' })
   // 白い服の女: 見えたら施錠（早すぎることが多い）
-  if (ww && view === ww.loc && ww.loc <= 2 && !E.door.on && M.noticed(G, 'ww', true)) { if (ww.loc === 2 || R() < 0.01) input(G, { type: 'door' }) }
+  if (ww && view === ww.loc && ww.loc <= 2 && !E.door.on && M.noticed(G, 'ww', true)) { if (ww.loc === 2 || R() < 0.01) lockDoor(G) }
   if (E.door.on && M.noticed(G, 'doorU', !ww || ww.loc !== 2) && R() < 0.05) input(G, { type: 'door' })
   // 倉庫の影: 消すが戻すのが遅い
   if (sh && view === 4 && sh.st === 'APPROACHING' && !E.lights.on && M.noticed(G, 'sh', true)) { if (input(G, { type: 'lights' })) M.lightsEndAt = G.t + R.range(1, 7) }
@@ -128,5 +134,5 @@ function novice(G, M, dt) {
   if (fc && fc.revealed && view === 3 && M.noticed(G, 'fcR', true) && !E.lights.on && R() < 0.15) { if (input(G, { type: 'lights' })) M.lightsEndAt = G.t + R.range(0.6, 4) }
   if (G.mic && G.t > M.voiceUntil && G.voice.state !== 'silent' && !E.bc.on) setVoice(G, 'silent')
   // 見回りは気まぐれ
-  if (G.t - M.lastCamSwitch > (M.nextSw || 3)) { M.nextSw = R.range(1.5, 6); M.lastCamSwitch = G.t; const c = 1 + Math.floor(R() * 5); if (R() < 0.12) input(G, { type: 'office' }); else input(G, { type: 'cam', cam: c }) }
+  if (G.t - M.lastCamSwitch > (M.nextSw || 3)) { M.nextSw = R.range(1.5, 6); M.lastCamSwitch = G.t; const c = 1 + Math.floor(R() * 5); input(G, { type: 'cam', cam: c }) }
 }

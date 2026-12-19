@@ -64,6 +64,8 @@ export function input(G, a) {
     case 'bcEnd': { if (!E.bc.on) { E.bc.needRelease = false; return false } endBroadcast(G, false); E.bc.needRelease = false; return true }
     case 'door': {
       if (E.door.on) { E.door.on = false; E.door.cdUntil = G.t + C.door.cooldown; touch(); ev(G, 'door', { on: false }); return true }
+      // 2026-12-20 本人: 入口ロックは入口が映るカメラ（駐車場・正面入口）を見ている時だけ掛けられる。外すのはどこからでも
+      if (G.view.mode !== 'cam' || (G.view.cam !== 1 && G.view.cam !== 2)) return false
       if (G.t < E.door.cdUntil || !pw(G)) return false
       E.door.on = true; E.door.start = G.t; touch(); ev(G, 'door', { on: true }); return true
     }
@@ -76,6 +78,8 @@ export function input(G, a) {
     }
     case 'office_lock': {
       if (E.office.on) { E.office.on = false; E.office.cdUntil = G.t + C.office.cooldown; touch(); ev(G, 'office', { on: false }); return true }
+      // 2026-12-20 本人: 監視室ロックは監視室前のカメラを見ている時だけ掛けられる。外すのはどこからでも
+      if (G.view.mode !== 'cam' || G.view.cam !== 5) return false
       if (G.t < E.office.cdUntil || !pw(G)) return false
       E.office.on = true; E.office.start = G.t; touch(); ev(G, 'office', { on: true }); return true
     }
@@ -462,7 +466,8 @@ function shadowLightsBack(G, g) {
 function cameraWoman(G, g, dt, C, rdt) {
   if (!pw(G)) { g.st = 'GONE'; G.typeCd[g.type] = G.t + 30; return }
   if (g.st === 'FINAL') {
-    const ok = G.view.mode === 'office' && G.voice.silentFor > 0
+    // 2026-12-20 監視室の画面を選べなくしたので、その女の映るカメラ以外を見て黙っていれば良い
+    const ok = !(G.view.mode === 'cam' && G.view.cam === g.cam) && G.voice.silentFor > 0
     if (ok) g.prog += rdt; else g.prog = 0
     if (g.prog >= C.final.need) return retreat(G, g)
     g.timer -= rdt; if (g.timer <= 0) attack(G, g)
