@@ -1,7 +1,7 @@
 // 画面・音・保存・図鑑。中身の計算は core.js、絵は render.js、マイクは mic.js
 import { CFG, GHOST_IDS, DEATH_IDS } from './config.js?v=1'
 import { createGame, step, input, setVoice, clock, remaining, spawn, viewing } from './core.js?v=2'
-import { initRender, render, ghostShot, resetRender, preloadImages, preloadJump, renderJump, JUMP_BEAT, DEATH_LEN } from './render.js?v=4'
+import { initRender, render, ghostShot, resetRender, preloadImages, preloadJump, renderJump, JUMP_BEAT, DEATH_LEN, FAKE_LEN } from './render.js?v=5'
 import { Mic } from './mic.js?v=1'
 import { T } from './i18n.js?v=2'
 import { makeBot } from './bots.js?v=2'
@@ -129,7 +129,7 @@ async function beginShift() {
   if (UI.micChosen && !Mic.on) { try { await Mic.request(); Mic.floorDb = SV.calib[0]; Mic.voiceDb = SV.calib[1]; Mic.sens = SV.micSens; Mic.setThresholds() } catch (e) { UI.micMode = false } }
   const seed = Q.get('seed') ? +Q.get('seed') : undefined
   UI.G = createGame({ seed, mic: UI.micMode && Mic.on })
-  UI.newFound = []; UI.endShown = false; UI.knockAt = 0; UI.mimicAt = 0; UI.pending = []; UI.bcHeld = false; UI.death = null; UI.ofx = null; UI.ofxCd = 4; UI.pres = { step: {}, door: {}, far: 3 }; UI.botObj = UI.botKind ? makeBot(UI.botKind, UI.G.seed) : null
+  UI.newFound = []; UI.endShown = false; UI.knockAt = 0; UI.mimicAt = 0; UI.pending = []; UI.bcHeld = false; UI.death = null; UI.ofx = null; UI.ofxCd = 4; UI.pres = { step: {}, door: {}, far: 3 }; UI.fake = null; UI.fakeAt = fakePlan(); UI.botObj = UI.botKind ? makeBot(UI.botKind, UI.G.seed) : null
   $('toast').innerHTML = ''; resetRender(); $('jump').hidden = true
   show('vPlay'); hud(UI.G); SV.plays++; save()   // ボタン列を最初のコマから今のカメラに合わせる（全部並んだ一瞬に押すとずれる）
   Snd.init(); bedLevel(1, 0.05); bed(true); bgmRate(1)
@@ -199,7 +199,8 @@ function frame(now) {
     for (let i = 0; i < n; i++) { if (UI.botObj) UI.botObj.run(G, dt); step(G, dt) }
   }
   handleEvents(G)
-  if (!UI.paused && !G.ended) { presence(G, dt); officeFx(G, dt) }
+  if (!UI.paused && !G.ended) { presence(G, dt); officeFx(G, dt); fakeTick(G) }
+  if (UI.fake && !UI.death) fakeDraw(now / 1000)
   if (UI.death) { const d = UI.death; d.te = now / 1000 - d.t0; deathSound(d); if (d.te >= JUMP_BEAT) { const j = $('jump'); j.hidden = false; renderJump(j, now / 1000, d) } }   // 間の間は監視カメラの絵を止めたまま
   else render(G, now / 1000, { camName: c => L.cams[c], broken: L.broken, onScare: onScare, ofx: UI.ofx })
   hud(G)
@@ -252,7 +253,7 @@ function handleEvents(G) {
 function startDeath(type, how) {
   const pre = how === 'heard' ? 0.5 : 0
   UI.death = { type, how, pre, t0: performance.now() / 1000 + pre, te: -pre, calm: CALM(), done: {} }
-  UI.ofx = null; bedLevel(0, 0.04); Snd.duck(0.0, 0.4)
+  UI.ofx = null; UI.fake = null; bedLevel(0, 0.04); Snd.duck(0.0, 0.4)
   if (pre) { if (!playMimic(false)) sfx('breath', { vol: 0.6 }) }
   Snd.played.death = (Snd.played.death || 0) + 1
 }
@@ -266,6 +267,31 @@ function deathSound(d) {
     Snd.played.scream = (Snd.played.scream || 0) + 1
   })
   once('static', DEATH_LEN - 0.4, () => sfx('st', { vol: 0.7, rate: 0.8 }))
+}
+
+// ---------- フェイクの驚かし（2026-12-20 本人「フェイクの驚かしも入れて」）----------
+// 1夜に2回。1時〜2時半と3時半〜5時に1回ずつ（時刻は毎晩ちがう）。音が消える一瞬の間 → 画面全体に顔が 0.42秒 → 何事も無かったように戻る。
+// 見た目と音だけで中身（core）は変えない。ただしマイクありで叫べば、本物の叫びとして聞かれる（このゲームの「叫ぶな」）
+// 扉の前に本物がいる・停電・放送中・やられた後は出さず、5秒ずつ後ろへずらす
+const FAKE_FACES = ['WHITE_WOMAN', 'FACELESS_MAN', 'FAKE_CUSTOMER', 'FAKE_EMPLOYEE', 'CAMERA_WOMAN', 'WAREHOUSE_SHADOW']
+const H1 = CFG.shift.seconds / 6
+function fakePlan() { return [H1 * (1 + Math.random() * 1.5), H1 * (3.5 + Math.random() * 1.5)] }
+function fakeTick(G) {
+  if (UI.fake || !UI.fakeAt || !UI.fakeAt.length || G.t < UI.fakeAt[0]) return
+  if (UI.death || !G.power || G.eq.bc.on || G.ghosts.some(g => g.loc === 5 && DOOR_ST.has(g.st))) { UI.fakeAt[0] = G.t + 5; return }
+  UI.fakeAt.shift(); startFake()
+}
+function startFake(type) {
+  const seen = FAKE_FACES.filter(g => SV.seen[g]), pool = seen.length ? seen : ['WHITE_WOMAN', 'CAMERA_WOMAN']
+  UI.fake = { type: type || pool[Math.floor(Math.random() * pool.length)], t0: performance.now() / 1000, te: 0, fake: true, calm: CALM(), hit: false }
+  bedLevel(0, 0.03)
+}
+function fakeDraw(t) {
+  const f = UI.fake, j = $('jump'); f.te = t - f.t0
+  if (f.te < JUMP_BEAT) return
+  if (!f.hit) { f.hit = true; sfx('st', { vol: 0.95, rate: 1.2 }); sfx('scream', { vol: 0.7, rate: 1.05, jitter: 0.03 }); sfx('dopen', { vol: 0.6, rate: 1.4 }); Snd.played.fake = (Snd.played.fake || 0) + 1 }
+  if (f.te < JUMP_BEAT + FAKE_LEN) { j.hidden = false; renderJump(j, t, f); return }
+  j.hidden = true; UI.fake = null; bedLevel(1, 0.6)
 }
 
 // ---------- 気配（音・監視室の画面の出来事）。読むだけで中身の状態は変えない ----------
@@ -469,7 +495,7 @@ window.ms = {
   dbg: { pause: v => { UI.frozen = v !== false }, speed: n => { UI.speed = n }, bot: k => { UI.botKind = k; if (UI.G) UI.botObj = makeBot(k, UI.G.seed) }, spawn: id => spawn(UI.G, id), step: s => { for (let i = 0; i < s / 0.05; i++) step(UI.G, 0.05) }, start: (mic = false) => { UI.micMode = mic; UI.micChosen = mic; SV.tut = 1; return beginShift() },
     // 検査用: core の end() と同じ形で死なせる・監視室の出来事を起こす
     kill: (type, how = null) => { const G = UI.G; if (G.ended) return; G.ended = { kind: 'dead', cause: type, how, t: G.t }; const E = G.eq; E.bc.on = E.door.on = E.office.on = E.lights.on = false; G.stats.lastSeenGhost = type; G.events.push({ type: 'end', kind: 'dead', cause: type, how }) },
-    ofx: k => startOfx(k), near: () => UI.G.ghosts.map(g => [g.type, g.loc, g.st, +nearness(UI.G, g).toFixed(2)]) },
+    ofx: k => startOfx(k), fake: k => startFake(k), fakeAt: () => UI.fakeAt, near: () => UI.G.ghosts.map(g => [g.type, g.loc, g.st, +nearness(UI.G, g).toFixed(2)]) },
 }
 
 // ---------- 起動 ----------

@@ -154,6 +154,21 @@ for (const [en, E] of engines) {
     expect(!how || r.breath + r.mimic >= 1, 'heard prefix')
     expect(!p.errs.length, p.errs.slice(0, 3).join(' | ')); await p.context().close(); return { ms: ms2, diff }
   })
+  if (want('fake')) await t(`${en} フェイクの驚かし: 1夜2回の時刻・一瞬だけ画面全体に出て消える・中身は変えない`, async () => {
+    const p = await open(browser, {}, '?seed=21'); await toPlay(p); await p.waitForSelector('#vPlay:not([hidden])'); await p.waitForTimeout(200)
+    const at = await p.evaluate(() => ms.dbg.fakeAt().slice())
+    await p.evaluate(() => ms.dbg.pause(true))
+    const snap = () => p.evaluate(() => JSON.stringify(ms.G, (k, v) => typeof v === 'function' ? undefined : v instanceof Set ? [...v] : k === 'events' ? undefined : v))
+    const s0 = await snap()
+    await p.evaluate(() => ms.dbg.fake('FAKE_CUSTOMER'))
+    const a = await p.evaluate(() => document.getElementById('jump').hidden)
+    await p.waitForFunction(() => !document.getElementById('jump').hidden, null, { timeout: 2000 }); await p.screenshot({ path: `shots/${en}-fake.png` })
+    const t0 = Date.now(); await p.waitForFunction(() => document.getElementById('jump').hidden && !ms.UI.fake, null, { timeout: 3000 }); const shownMs = Date.now() - t0
+    const s1 = await snap(); const n = await p.evaluate(() => Snd.played.fake || 0)
+    expect(at.length === 2 && at[0] >= 60 && at[0] <= 150 && at[1] >= 210 && at[1] <= 300, 'at ' + JSON.stringify(at))
+    expect(a && n === 1 && shownMs < 900 && s0 === s1, JSON.stringify({ a, n, shownMs, same: s0 === s1 }))
+    expect(!p.errs.length, p.errs.slice(0, 3).join(' | ')); await p.context().close(); return { at: at.map(Math.round), shownMs }
+  })
   if (want('death')) await t(`${en} 解雇はやられる瞬間を出さない`, async () => {
     const p = await open(browser, {}, '?seed=13'); await toPlay(p); await p.waitForSelector('#vPlay:not([hidden])')
     // core の end(G,'fired') と同じ形

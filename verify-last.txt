@@ -1,37 +1,21 @@
-ok   chromium 390x844 全画面が一画面に収まる・エラー0
-ok   chromium 375x553 全画面が一画面に収まる・エラー0
-ok   chromium pc1280x800 全画面が一画面に収まる・エラー0
-ok   chromium 英語でも収まる
-ok   chromium マイクを拒否しても遊べる  {"mic":false,"txt":"マイクなし"}
 ok   chromium 正しい bot で朝まで（画面の操作の口から）・結果が1回だけ  {"end":{"kind":"win","cause":null,"how":null,"t":360},"head":"勤務終了","plays":1,"clears":1,"ach":["first","model"],"vis":1}
 ok   chromium 本物の指で押す: 4つの設備・クールダウン中は効かない・放送は切り替え・カメラごとのボタン
-ok   chromium 裏に回ると止まり、押すまで進まない
-ok   chromium テスト中は無音  {"ok":true,"calls":11}
-ok   chromium やられる瞬間 WHITE_WOMAN  {"ms":2501,"diff":39}
-ok   chromium やられる瞬間 FACELESS_MAN  {"ms":2498,"diff":21}
-ok   chromium やられる瞬間 FAKE_CUSTOMER（聞かれた）  {"ms":3016,"diff":33}
-ok   chromium やられる瞬間 WAREHOUSE_SHADOW  {"ms":2509,"diff":8}
-ok   chromium やられる瞬間 FAKE_EMPLOYEE  {"ms":2504,"diff":32}
-ok   chromium やられる瞬間 CAMERA_WOMAN  {"ms":2511,"diff":29}
-ok   chromium 解雇はやられる瞬間を出さない  1787
-ok   chromium 気配の音・監視室の出来事は中身を変えない・近いほど鳴る  {"of":[1,1,1],"n0":{"near":0,"door":0},"n1":{"near":4,"door":2}}
-ok   webkit 390x844 全画面が一画面に収まる・エラー0
-ok   webkit 375x553 全画面が一画面に収まる・エラー0
-ok   webkit pc1280x800 全画面が一画面に収まる・エラー0
-ok   webkit 英語でも収まる
-ok   webkit マイクを拒否しても遊べる  {"mic":false,"txt":"マイクなし"}
+ok   chromium やられる瞬間 WHITE_WOMAN  {"ms":2509,"diff":39}
+ok   chromium やられる瞬間 FACELESS_MAN  {"ms":2511,"diff":21}
+ok   chromium やられる瞬間 FAKE_CUSTOMER（聞かれた）  {"ms":3012,"diff":33}
+ok   chromium やられる瞬間 WAREHOUSE_SHADOW  {"ms":2483,"diff":8}
+ok   chromium やられる瞬間 FAKE_EMPLOYEE  {"ms":2492,"diff":32}
+ok   chromium やられる瞬間 CAMERA_WOMAN  {"ms":2480,"diff":29}
+ok   chromium フェイクの驚かし: 1夜2回の時刻・一瞬だけ画面全体に出て消える・中身は変えない  {"at":[78,278],"shownMs":343}
+ok   chromium 解雇はやられる瞬間を出さない  1788
 ok   webkit 正しい bot で朝まで（画面の操作の口から）・結果が1回だけ  {"end":{"kind":"win","cause":null,"how":null,"t":360},"head":"勤務終了","plays":1,"clears":1,"ach":["first","model"],"vis":1}
 ok   webkit 本物の指で押す: 4つの設備・クールダウン中は効かない・放送は切り替え・カメラごとのボタン
-ok   webkit 裏に回ると止まり、押すまで進まない
-ok   webkit テスト中は無音  {"ok":true,"calls":9}
 ok   webkit やられる瞬間 WHITE_WOMAN  {"ms":2436,"diff":39}
-ok   webkit やられる瞬間 FACELESS_MAN  {"ms":2429,"diff":21}
-ok   webkit やられる瞬間 FAKE_CUSTOMER（聞かれた）  {"ms":2941,"diff":32}
-ok   webkit やられる瞬間 WAREHOUSE_SHADOW  {"ms":2430,"diff":9}
-ok   webkit やられる瞬間 FAKE_EMPLOYEE  {"ms":2442,"diff":32}
-ok   webkit やられる瞬間 CAMERA_WOMAN  {"ms":2449,"diff":28}
-ok   webkit 解雇はやられる瞬間を出さない  1786
-ok   webkit 気配の音・監視室の出来事は中身を変えない・近いほど鳴る  {"of":[1,1,1],"n0":{"near":0,"door":0},"n1":{"near":4,"door":2}}
-ok   chromium マイク: 沈黙/声/悲鳴/クリックの判定が分かれる・終わるとマイクが止まる  {"floor":"-82.4","voice":"-18.0","thr":{"on":-30.026925174218814,"off":-33.02692517421882,"scream":-10.026925174218814},"quiet1":1,"voice1":0.78,"voiceScream":0,"scream":0.47,"click":0,"quiet2":1,"stats":1,"voices":4,"aware":[],"stopped":true}
-
-35 ok / 0 fail
+ok   webkit やられる瞬間 FACELESS_MAN  {"ms":2438,"diff":22}
+ok   webkit やられる瞬間 FAKE_CUSTOMER（聞かれた）  {"ms":2944,"diff":33}
+ok   webkit やられる瞬間 WAREHOUSE_SHADOW  {"ms":2451,"diff":8}
+ok   webkit やられる瞬間 FAKE_EMPLOYEE  {"ms":2430,"diff":32}
+ok   webkit やられる瞬間 CAMERA_WOMAN  {"ms":2431,"diff":28}
+ok   webkit フェイクの驚かし: 1夜2回の時刻・一瞬だけ画面全体に出て消える・中身は変えない  {"at":[135,211],"shownMs":400}
+ok   webkit 解雇はやられる瞬間を出さない  1790
+20 ok / 0 fail

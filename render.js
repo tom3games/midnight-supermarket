@@ -513,6 +513,7 @@ export function render(G, t, opts = {}) {
 // 顔は art/prompts/j_*.md を codex で作った全画面用の寄り（img/j_*.webp）。読めない時は人物の絵の上の方で代わりにする
 export const JUMP_BEAT = 0.22
 export const DEATH_LEN = JUMP_BEAT + 1.75
+export const FAKE_LEN = 0.42   // フェイクの驚かしで顔が出ている秒
 const JUMP = { WHITE_WOMAN: ['j_white', 'g_white_up'], FACELESS_MAN: ['j_faceless', 'g_faceless'], FAKE_CUSTOMER: ['j_fake', 'g_fake_neck'], WAREHOUSE_SHADOW: ['j_shadow', 'g_shadow'], FAKE_EMPLOYEE: ['j_emp', 'g_emp_peek'], CAMERA_WOMAN: ['j_cam', 'g_cam_face'] }
 export function preloadJump() {
   return Promise.all(Object.values(JUMP).map(([n]) => IMG[n] ? null : new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = 'img/' + n + '.webp'; IMG[n] = i })))
@@ -521,7 +522,8 @@ export function preloadJump() {
 export function renderJump(el, t, d) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr)
   if (el.width !== w || el.height !== h) { el.width = w; el.height = h }
-  const c = el.getContext('2d'), k = d.te - JUMP_BEAT, end = DEATH_LEN - JUMP_BEAT, calm = !!d.calm
+  // d.fake: 夜の途中のフェイクの驚かし（一瞬出てすぐ消える。砂嵐の締めと暗転は無し）
+  const c = el.getContext('2d'), k = d.te - JUMP_BEAT, end = d.fake ? FAKE_LEN : DEATH_LEN - JUMP_BEAT, calm = !!d.calm
   const rnd = n => hash(Math.floor(t * 30) + n * 13.7) - 0.5
   c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, w, h)
   if (k < 0 || k >= end - 0.03) return
@@ -543,9 +545,9 @@ export function renderJump(el, t, d) {
     if (k < 0.07) { c.fillStyle = `rgba(235,245,238,${0.85 * (1 - k / 0.07)})`; c.fillRect(0, 0, w, h) }   // 出た瞬間の閃光（1回だけ）
     const tear = k < 0.6 ? 4 : hash(Math.floor(t * 12)) > 0.7 ? 2 : 0   // 横に裂ける
     for (let i = 0; i < tear; i++) { const yy = Math.floor((hash(Math.floor(t * 24) + i * 7) * h)), hh = Math.floor((0.01 + hash(i + Math.floor(t * 24)) * 0.05) * h); c.drawImage(el, 0, yy, w, hh, rnd(5 + i) * w * 0.14, yy, w, hh) }
-    if ((k > 0.62 && k < 0.67) || (k > 1.12 && k < 1.16)) { c.fillStyle = 'rgba(0,0,0,.88)'; c.fillRect(0, 0, w, h) }   // 2回だけ暗転（1秒に3回を超えて点滅させない）
+    if (!d.fake && ((k > 0.62 && k < 0.67) || (k > 1.12 && k < 1.16))) { c.fillStyle = 'rgba(0,0,0,.88)'; c.fillRect(0, 0, w, h) }   // 2回だけ暗転（1秒に3回を超えて点滅させない）
   }
-  const tail = Math.max(0, (k - (end - 0.42)) / 0.4)
+  const tail = d.fake ? 0 : Math.max(0, (k - (end - 0.42)) / 0.4)
   if (noise.length) { c.globalAlpha = Math.min(0.95, (k < 0.05 ? 0.5 : 0.13) + tail * 0.85); c.drawImage(noise[(t * 20 | 0) % noise.length], 0, 0, w, h); c.globalAlpha = 1 }
   if (tail > 0) { c.fillStyle = `rgba(0,0,0,${tail * 0.6})`; c.fillRect(0, 0, w, h) }
 }
