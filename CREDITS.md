@@ -1,0 +1,45 @@
+- snd/fridge.mp3: File:Inside of refrigerator.ogg / stephan / Public domain
+- snd/clock.mp3: File:LA2 kitchen clock.ogg / LA2 / Public domain
+- snd/stepw1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/stepw2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/stepi1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/stepi2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/breath.mp3: Wikimedia Commons "Breathing man.ogg" by hugh / Public domain
+- snd/knock_a.mp3: File:Knock on door.wav / Asud12 / CC0
+- snd/knock_b.mp3: File:Knocking on wood or door.ogg / stephan / Public domain
+- snd/knock_c.mp3: File:Door knocker audio.ogg / Mx. Granger / CC0
+- snd/key1.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/unlock.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/bgm.mp3: Furniture Shop / SkyleTheFrench / CC0
+- snd/bgm_dawn.mp3: Bossa Shop Theme, in Low-Fi and HD / SpringySpringo / CC-BY 3.0,CC0
+- snd/amb_store.mp3: File:Supermarket prize scan packing bought stuff people.ogg / natalie / Public domain
+- snd/amb_fridge.mp3: File:Inside of refrigerator.ogg / stephan / Public domain
+- snd/scan.mp3: File:Short Beep.ogg / YJJcoolcool / CC0
+- snd/heart.mp3: File:Heartbeat mitral valve 150 bpm.ogg / ezwa / Public domain
+- snd/autodoor.mp3: Elevator_Door / PagDev / CC0
+- snd/chime.mp3: Bell dings/chimes / PWL / CC0
+- snd/st1.mp3: Frequency Static Sound Effects / bretbernhoft / CC0
+- snd/st2.mp3: Frequency Static Sound Effects / bretbernhoft / CC0
+- snd/st3.mp3: Frequency Static Sound Effects / bretbernhoft / CC0
+- snd/sw1.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/sw2.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/box1.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/box2.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/lock.mp3: 50 RPG sound effects / Kenney / CC0
+- snd/fridge.mp3: File:Inside of refrigerator.ogg / stephan / Public domain
+- snd/clock.mp3: File:LA2 kitchen clock.ogg / LA2 / Public domain
+- snd/stepw1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/stepw2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/stepi1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/stepi2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/breath.mp3: Wikimedia Commons "Breathing man.ogg" by hugh / Public domain
+- snd/knock_a.mp3: File:Knock on door.wav / Asud12 / CC0
+- snd/knock_b.mp3: File:Knocking on wood or door.ogg / stephan / Public domain
+- snd/knock_c.mp3: File:Door knocker audio.ogg / Mx. Granger / CC0
+- snd/key1.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/unlock.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/scr1.mp3: Female Scream 1 / Nocturnal_Vanguard / CC0
+- snd/scr2.mp3: Female high-pitched scream SFX / WuxiaScrub / CC0
+- snd/creak1.mp3: 50 RPG sound effects / Kenney / CC0
+- snd/creak2.mp3: 50 RPG sound effects / Kenney / CC0
+- snd/dopen.mp3: 100 CC0 SFX / rubberduck / CC0

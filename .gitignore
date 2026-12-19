@@ -1,0 +1,7 @@
+node_modules
+.DS_Store
+shots/
+art/
+tmp_s/
+PROGRESS.md
+*.log

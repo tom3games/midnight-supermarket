@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script id="ghMove">if(location.hostname==='tom3games.github.io'){location.replace('https://tom3games.com/play/midnight-supermarket/'+location.search+location.hash)}</script>
+<link rel="canonical" href="https://tom3games.com/play/midnight-supermarket/">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>深夜スーパー｜叫んだら見つかる、監視カメラのホラーゲーム</title>
+<meta name="description" content="24時間営業のスーパーで深夜の監視バイト。カメラ5台と放送・入口ロック・消灯・監視室ロックで朝6時まで耐える。マイクで店内放送できるが、叫び声は店の中の何かに聞かれる。ブラウザで遊べるホラーゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="深夜スーパー - MIDNIGHT SUPERMARKET -">
+<meta property="og:description" content="叫ぶな。でも、ときどき声を出せ。深夜のスーパーを監視カメラで朝まで守るホラーゲーム。">
+<meta property="og:image" content="https://tom3games.com/play/midnight-supermarket/og.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://tom3games.com/play/midnight-supermarket/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="深夜スーパー - MIDNIGHT SUPERMARKET -">
+<meta name="twitter:description" content="叫ぶな。でも、ときどき声を出せ。深夜のスーパーを監視カメラで朝まで守るホラーゲーム。">
+<meta name="twitter:image" content="https://tom3games.com/play/midnight-supermarket/og.png?v=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0c0c">
+<style>
+[hidden]{display:none!important}
+:root{--bg:#0b0c0c;--panel:#18191a;--panel2:#222425;--line:#3a3c3c;--osd:#d9e6d6;--amber:#f0a83a;--red:#d8402c;--green:#3fb565;--paper:#efeadb;--ink:#1d1c19;--sign:#1b5e3a;
+  --got:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--min:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg)}
+body{height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--got);color:#e8e8e4;overflow:hidden;background:var(--bg)}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.view{position:fixed;inset:0;overflow:hidden;z-index:2}
+.wrap{position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column}
+.ib{width:40px;height:40px;display:grid;place-items:center;border-radius:6px;background:rgba(0,0,0,.45);font:700 13px var(--mono);color:#cfd6cc}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* 読み込み: シャッターの下りた店 */
+#loading{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#060707}
+#ldShop{width:150px;height:96px;position:relative;border-top:14px solid var(--sign);background:#1c1e1e;overflow:hidden}
+#ldShop i{position:absolute;left:0;right:0;top:0;height:100%;background:repeating-linear-gradient(#5b5e5b 0 5px,#4a4d4a 5px 9px);animation:shut 2.4s ease-in-out infinite alternate}
+@keyframes shut{from{transform:translateY(0)}to{transform:translateY(-70%)}}
+#ldBar{width:140px;height:3px;background:#222}#ldBar b{display:block;height:100%;width:0;background:#cfd6cc;transition:width .2s}
+#ldTx{font:600 12px var(--mono);letter-spacing:.3em;color:#8e968d}
+
+/* タイトル: 夜の駐車場から見た店 */
+#vTitle canvas#tBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:35% 50%;filter:brightness(1.05) contrast(1.05)}
+#vTitle:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.1) 40%,rgba(0,0,0,.85) 75%);pointer-events:none}
+#vTitle .wrap{z-index:2;padding:calc(12px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom) + var(--inapp-bot,0px))}
+.tTop{display:flex;justify-content:flex-end;gap:8px}
+#sign{margin-top:min(8svh,60px);align-self:flex-start;background:var(--sign);color:#f2efe2;padding:10px 16px 12px;border-bottom:4px solid #0f3a23;box-shadow:0 0 30px rgba(120,220,160,.25);transform:rotate(-1.5deg)}
+#sign small{display:block;font:700 11px var(--mono);letter-spacing:.32em;opacity:.85}
+#sign b{display:block;font:800 min(10.5vw,48px)/1.05 var(--min);letter-spacing:.06em;white-space:nowrap}
+#tCatch{margin-top:14px;font:700 15px/1.6 var(--min);color:#e9e4d4;text-shadow:0 1px 6px #000;max-width:20em}
+#tSp{flex:1;min-height:10px}
+#bStart{display:block;width:100%;padding:18px 0;background:#e9e4d4;color:#111;font:900 20px var(--got);letter-spacing:.3em;border-radius:4px;box-shadow:0 5px 0 #7c776a}
+#bStart:active{transform:translateY(3px);box-shadow:0 2px 0 #7c776a}
+.tRow{display:flex;gap:8px;margin-top:12px}
+.tRow button{flex:1;padding:11px 0;background:rgba(20,22,22,.8);border:1px solid #3d403d;font:700 13px var(--got);color:#d4d8cf;border-radius:3px}
+#tStats{margin-top:10px;text-align:center;font:600 11px var(--mono);color:#8c928a;letter-spacing:.08em}
+
+/* 勤務前の貼り紙 */
+#vNotice{background:#2a2b29 repeating-linear-gradient(90deg,#2d2e2c 0 40px,#292a28 40px 80px)}
+#vNotice .wrap{justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom) + var(--inapp-bot,0px))}
+.paper{position:relative;background:var(--paper);color:var(--ink);padding:20px 18px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6);transform:rotate(.6deg);max-height:100%;overflow:auto}
+.paper:before,.paper:after{content:"";position:absolute;top:-8px;width:64px;height:20px;background:rgba(220,210,170,.75)}
+.paper:before{left:14px;transform:rotate(-6deg)}.paper:after{right:14px;transform:rotate(5deg)}
+.paper h2{font:800 22px var(--min);letter-spacing:.08em}
+.paper .sub{font-size:12px;color:#6b665a;margin:2px 0 12px}
+.paper ol{padding-left:1.4em;font-size:15px;line-height:1.55}
+.paper li{margin:0 0 8px}
+.paper li:nth-child(5){font-weight:800;color:#8c1f14}
+.paper .stamp{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px;font:700 13px var(--min)}
+.paper .stamp i{display:grid;place-items:center;width:38px;height:38px;border:2px solid #b5372a;border-radius:50%;color:#b5372a;font:800 13px var(--min);transform:rotate(-12deg)}
+.big{display:block;width:100%;margin-top:14px;padding:15px 0;background:#e9e4d4;color:#111;font:900 17px var(--got);letter-spacing:.2em;border-radius:4px;box-shadow:0 4px 0 #7c776a}
+.big.sub2{background:transparent;color:#d4d8cf;box-shadow:none;border:1px solid #4a4d4a;font-weight:700;letter-spacing:.1em}
+
+/* マイクの確認・測定 */
+#vMic .wrap,#vCalib .wrap{justify-content:center;padding:20px 20px calc(20px + env(safe-area-inset-bottom) + var(--inapp-bot,0px))}
+.micH{font:800 22px var(--min);margin-bottom:10px}
+.micB{font-size:15px;line-height:1.7;color:#d6d8d0}
+.micP{margin-top:12px;padding:10px 12px;border-left:3px solid var(--green);font-size:13px;line-height:1.6;color:#b9c4b6;background:rgba(63,181,101,.08)}
+#micMsg{margin-top:10px;color:var(--amber);font-size:13px;min-height:1.2em}
+#calMeter{height:14px;background:#1d1f1f;border:1px solid #3a3c3c;margin:24px 0 10px;position:relative}
+#calMeter b{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green)}
+#calT{font:800 24px var(--min);text-align:center}#calS{text-align:center;color:#9aa198;font-size:13px;margin-top:6px}
+#calN{text-align:center;font:700 40px var(--mono);margin-top:14px;color:#cfd6cc}
+
+/* 勤務中: 監視室の卓 */
+#vPlay{background:#101111}
+#vPlay .wrap{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px))}
+.hud{display:flex;align-items:center;gap:10px;padding:6px 10px;height:42px;background:#0c0d0d;border-bottom:1px solid #262828;flex:none}
+#hClock{font:700 20px var(--mono);letter-spacing:.04em;color:var(--osd)}#hClock small{font-size:10px;margin-right:3px;color:#8e968d}
+#hPower{display:flex;align-items:center;gap:5px;font:700 12px var(--mono)}
+#hPower i{display:block;width:34px;height:13px;border:1.5px solid #9aa198;border-radius:2px;position:relative}#hPower i:after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:5px;background:#9aa198}
+#hPower i b{position:absolute;left:1px;top:1px;bottom:1px;background:var(--green)}
+#hComp{display:flex;gap:2px;align-items:flex-end}#hComp i{width:7px;height:12px;background:#2c2e2e;border:1px solid #444}#hComp i.on{background:var(--red);border-color:#ff8a70}
+#hMic{margin-left:auto;display:flex;align-items:center;gap:5px;font:700 10px var(--mono);color:#8e968d}
+#hMic i{width:8px;height:8px;border-radius:50%;background:#444}#hMic.on i{background:var(--green)}#hMic.talk i{background:var(--amber)}#hMic.scream i{background:var(--red)}
+#hMic u{display:block;width:26px;height:5px;background:#2b2d2d;position:relative;text-decoration:none}#hMic u b{position:absolute;left:0;top:0;bottom:0;background:#cfd6cc}
+#bMan{width:32px;height:32px;font-size:15px}
+.mon{position:relative;flex:1 1 auto;min-height:min(75vw,360px);display:flex;align-items:center;justify-content:center;background:#000}
+.mon canvas{display:block;max-width:100%;max-height:100%;aspect-ratio:4/3;width:100%;height:auto;image-rendering:auto}
+#toast{position:absolute;left:10px;right:10px;top:10px;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.slip{background:#f6f3ea;color:#222;font:700 13px var(--got);padding:8px 12px 8px 10px;border-left:5px solid var(--red);box-shadow:0 3px 10px rgba(0,0,0,.5);animation:slip .25s ease-out;max-width:92%}
+.slip small{display:block;font:700 10px var(--mono);color:#8a3a2c;letter-spacing:.1em}
+.slip.boss{border-left-color:#222;background:#fff6c8}.slip.fire{background:#fff;border-left-color:#000;font-size:15px}
+@keyframes slip{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
+
+/* 店の見取り図（カメラの切り替え） */
+#map{position:relative;flex:0 1 170px;min-height:96px;margin:6px 8px 0;background:#0f1414;border:1px solid #2c3a36}
+#map button{position:absolute;border:1px solid #35504a;color:#a9c3b8;font:700 11px var(--mono);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;background:rgba(40,70,62,.12)}
+#map button b{font-size:13px;color:#e3efe9}
+#map button small{font:600 10px var(--got);opacity:.85;white-space:nowrap}
+#map button.on{background:rgba(120,220,170,.2);border-color:#8fe0b8;color:#fff}
+#map button.ghostcam{color:#ff9a86}
+#map button:disabled{opacity:.35}
+#c4{left:0;top:0;width:26%;height:56%}#c3{left:26%;top:0;width:48%;height:56%}#bOffice{left:74%;top:0;width:26%;height:28%;background:rgba(240,168,58,.08)!important;border-color:#6b5230!important}#c5{left:74%;top:28%;width:26%;height:28%}
+#c2{left:38%;top:56%;width:24%;height:18%}#c1{left:0;top:74%;width:100%;height:26%}#c6{left:0;top:56%;width:24%;height:18%;color:#ff7a66}
+#bOffice.on{background:rgba(240,168,58,.3)!important;border-color:var(--amber)!important}
+
+/* 設備の4つのキー */
+#panel{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 8px 8px;height:clamp(64px,12svh,108px)}
+.key{position:relative;background:linear-gradient(#2c2e2f,#1f2122);border:1px solid #3b3e3f;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;box-shadow:0 3px 0 #0b0c0c;overflow:hidden}
+.key b{font:800 13px var(--got);color:#ece9df;white-space:nowrap}
+.key small{font:600 10px var(--mono);color:#9aa198;white-space:nowrap;min-height:12px}
+.key .led{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)}
+.key.act{background:linear-gradient(#4a1d17,#2e1210);border-color:#a03a2b}.key.act .led{background:var(--red);box-shadow:0 0 8px var(--red)}
+.key.cd .led{background:#5a4a22;box-shadow:none}.key.cd b{color:#9a978d}
+.key.na .led{background:#333;box-shadow:none}.key.na b{color:#6d6f69}
+.key .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--amber);width:0}
+.key:active{transform:translateY(2px);box-shadow:0 1px 0 #0b0c0c}
+#kBc.hint{animation:hint 1.2s ease-in-out infinite}
+@keyframes hint{50%{box-shadow:0 0 0 3px rgba(240,168,58,.7),0 3px 0 #0b0c0c}}
+
+/* 休憩 */
+#pause{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#pause p{font:800 22px var(--min)}
+
+/* 結果: 勤務日報 */
+#vEnd{background:#151616}
+#vEnd .wrap{padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom) + var(--inapp-bot,0px))}
+#eShot{width:100%;aspect-ratio:4/3;max-height:26svh;object-fit:cover;background:#000;display:block;border:1px solid #333}
+.report{flex:1;min-height:0;overflow:auto;margin-top:8px;background:var(--paper);color:var(--ink);padding:12px 14px}
+#eHead{font:800 26px var(--min);letter-spacing:.1em}#eHead.dead{color:#8c1f14}
+#eLine{font:700 14px/1.5 var(--min);margin:4px 0 8px;color:#3a372f}
+.rgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 8px;font-size:12px;border-top:1px dashed #a7a08c;padding-top:8px}
+.rgrid div{display:flex;flex-direction:column}.rgrid b{font:800 17px var(--mono)}
+#eNew{margin-top:8px;font-size:12px;line-height:1.6;color:#4a463d}
+.eBtns{display:flex;gap:8px;margin-top:8px;flex:none}
+#bRetry{flex:1;padding:16px 0;background:#e9e4d4;color:#111;font:900 18px var(--got);letter-spacing:.2em;border-radius:4px;box-shadow:0 4px 0 #7c776a}
+#bShare{width:60px;background:#000;border:1px solid #444;border-radius:4px;display:grid;place-items:center}
+#bShare svg{width:22px;height:22px;fill:#fff}
+.eRow2{display:flex;gap:8px;margin-top:8px;flex:none}.eRow2 button{flex:1;padding:9px 0;border:1px solid #3d403d;color:#cfd3c9;font:700 12px var(--got);border-radius:3px}
+
+/* 下から出る紙（マニュアル・図鑑・設定） */
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center}
+.sheet .in{width:100%;max-width:480px;max-height:86%;overflow:auto;background:var(--paper);color:var(--ink);padding:16px 16px calc(14px + env(safe-area-inset-bottom) + var(--inapp-bot,0px));border-radius:6px 6px 0 0}
+.sheet h3{font:800 19px var(--min);margin-bottom:8px}
+.sheet .rule{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed #b9b19b;font-size:13px;line-height:1.55}
+.sheet .rule i{flex:none;width:22px;height:22px;display:grid;place-items:center;background:#2d2b26;color:#efeadb;font:700 11px var(--mono)}
+.sheet .foot{font-size:11px;color:#7b7566;margin-top:8px}
+.sheet .x{display:block;width:100%;margin-top:10px;padding:12px;background:#2d2b26;color:#efeadb;font:700 14px var(--got);border-radius:3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cell{border:1px solid #c9c0a7;padding:6px 8px;font-size:12px;line-height:1.4;min-height:44px}.cell b{display:block;font-size:13px}.cell.no{color:#a8a08a;background:#e5dfcd}.cell em{font-style:normal;font-size:10px;color:#1f6b3a;font-weight:800}
+.sheet h4{font:800 14px var(--min);margin:12px 0 6px}
+.setRow{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px}.setRow input{flex:1}
+#dbg{position:fixed;right:0;top:44px;z-index:60;background:rgba(0,0,0,.85);color:#9f9;font:10px/1.3 var(--mono);padding:4px;max-width:200px;white-space:pre;pointer-events:auto}
+#dbg button{border:1px solid #484;padding:1px 3px;margin:1px;color:#9f9;font:10px var(--mono)}
+</style>
+</head>
+<body>
+<div id="loading"><div id="ldShop"><i></i></div><div id="ldBar"><b></b></div><div id="ldTx"></div></div>
+
+<main id="vTitle" class="view" hidden>
+  <canvas id="tBg" width="320" height="240"></canvas>
+  <div class="wrap">
+    <div class="tTop"><button class="ib" id="bLang">EN</button><button class="ib" id="bSnd" aria-label="sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndW" d="M16 9a4 4 0 0 1 0 6"/></svg></button></div>
+    <div id="sign"><small id="tEn"></small><b id="tJa"></b></div>
+    <p id="tCatch"></p>
+    <div id="tSp"></div>
+    <button id="bStart"></button>
+    <div class="tRow"><button id="bManual"></button><button id="bBook"></button><button id="bSet"></button></div>
+    <p id="tStats"></p>
+  </div>
+</main>
+
+<main id="vNotice" class="view" hidden><div class="wrap"><div class="paper"><h2 id="nH"></h2><p class="sub" id="nS"></p><ol id="nL"></ol><div class="stamp"><span id="nSign"></span><i>店長</i></div></div><button class="big" id="bNoticeOk"></button></div></main>
+
+<main id="vMic" class="view" hidden><div class="wrap"><p class="micH" id="mH"></p><p class="micB" id="mB"></p><p class="micP" id="mP"></p><p id="micMsg"></p><button class="big" id="bMicYes"></button><button class="big sub2" id="bMicNo"></button></div></main>
+
+<main id="vCalib" class="view" hidden><div class="wrap"><p id="calT"></p><p id="calS"></p><div id="calMeter"><b></b></div><p id="calN"></p></div></main>
+
+<main id="vPlay" class="view" hidden>
+  <div class="wrap">
+    <header class="hud"><span id="hClock"></span><span id="hPower"><i><b></b></i><span></span></span><span id="hComp"></span><span id="hMic"><i></i><u><b></b></u><span></span></span><button class="ib" id="bMan">?</button></header>
+    <div class="mon"><canvas id="cv"></canvas><div id="toast"></div></div>
+    <nav id="map">
+      <button id="c4" data-cam="4"><b>4</b><small></small></button>
+      <button id="c3" data-cam="3"><b>3</b><small></small></button>
+      <button id="bOffice"><b>OFFICE</b><small></small></button>
+      <button id="c5" data-cam="5"><b>5</b><small></small></button>
+      <button id="c2" data-cam="2"><b>2</b><small></small></button>
+      <button id="c6" data-cam="6" hidden><b>6</b><small></small></button>
+      <button id="c1" data-cam="1"><b>1</b><small></small></button>
+    </nav>
+    <div id="panel">
+      <button class="key" id="kBc"><i class="led"></i><b></b><small></small><span class="bar"></span></button>
+      <button class="key" id="kDoor"><i class="led"></i><b></b><small></small><span class="bar"></span></button>
+      <button class="key" id="kLights"><i class="led"></i><b></b><small></small><span class="bar"></span></button>
+      <button class="key" id="kOffice"><i class="led"></i><b></b><small></small><span class="bar"></span></button>
+    </div>
+  </div>
+</main>
+
+<main id="vEnd" class="view" hidden>
+  <div class="wrap">
+    <img id="eShot" alt="">
+    <div class="report"><p id="eHead"></p><p id="eLine"></p><div class="rgrid" id="eGrid"></div><p id="eNew"></p></div>
+    <div class="eBtns" data-ad-anchor><button id="bRetry"></button><button id="bShare" aria-label="X"><svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></button></div>
+    <div class="eRow2"><button id="bBook2"></button><button id="bTitle"></button></div>
+  </div>
+</main>
+
+<div class="sheet" id="sManual" hidden><div class="in"><h3 id="smH"></h3><div id="smL"></div><p class="foot" id="smF"></p><button class="x" data-close></button></div></div>
+<div class="sheet" id="sBook" hidden><div class="in"><h3 id="sbH"></h3><div class="grid" id="sbG"></div><h4 id="sbAH"></h4><div class="grid" id="sbA"></div><h4 id="sbDH"></h4><div class="grid" id="sbD"></div><h4 id="sbCH"></h4><div class="grid" id="sbC"></div><button class="x" data-close></button></div></div>
+<div class="sheet" id="sSet" hidden><div class="in"><h3 id="ssH"></h3><label class="setRow"><span id="ssB"></span><input type="range" id="rBgm" min="0" max="1" step="0.05"></label><label class="setRow"><span id="ssS"></span><input type="range" id="rSfx" min="0" max="1" step="0.05"></label><label class="setRow"><span id="ssM"></span><input type="range" id="rMic" min="-8" max="8" step="1"></label><button class="x" id="bReset"></button><button class="x" data-close></button></div></div>
+<div id="pause" hidden><p id="pT"></p><button class="big" id="bResume" style="width:240px"></button></div>
+<div id="dbg" hidden></div>
+
+<script>window.__jsUp=0;setTimeout(function(){if(!window.__jsUp){var d=document.getElementById('ldTx');if(d)d.textContent='読み込みに失敗しました。再読み込みしてください'}},12000)</script>
+<script src="sfx.js?v=1"></script>
+<script src="support.js?v=2" data-ja="缶コーヒー" data-en="a can of coffee" data-ko="캔커피" defer></script>
+<script type="module" src="game.js?v=4"></script>
+</body>
+</html>

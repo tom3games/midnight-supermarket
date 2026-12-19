@@ -1,0 +1,27 @@
+晩数 300  （seed 1..300）
+
+== マイクあり ==
+bot          クリア  解雇  平均生存  平均電力(クリア時)  死因の多い順
+idle           0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
+doorSpam       0.0%   48%  1.80時間   -        WHITE_WOMAN:156  クレーム平均4.2
+officeSpam     0.0%    0%  2.25時間   -        WHITE_WOMAN:188 FAKE_CUSTOMER:66 FACELESS_MAN:45  クレーム平均0.0
+bcSpam         0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
+lightSpam      0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均2.1
+oneCam         0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
+silent         0.0%    0%  3.27時間   -        FAKE_CUSTOMER:300  クレーム平均0.1
+holdAll        0.0%    0%  1.76時間   -        WHITE_WOMAN:300  クレーム平均0.0
+correct      100.0%    0%  6.00時間   16%          クレーム平均0.7
+novice        23.0%    1%  4.63時間   7%        FAKE_CUSTOMER:183 WHITE_WOMAN:19 CAMERA_WOMAN:14  クレーム平均0.9
+
+== マイクなし ==
+bot          クリア  解雇  平均生存  平均電力(クリア時)  死因の多い順
+idle           0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
+doorSpam       0.0%   48%  1.80時間   -        WHITE_WOMAN:156  クレーム平均4.2
+officeSpam     0.0%    0%  2.27時間   -        WHITE_WOMAN:188 FAKE_CUSTOMER:76 FACELESS_MAN:35  クレーム平均0.0
+bcSpam         0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
+lightSpam      0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均2.1
+oneCam         0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
+silent         0.0%    0%  3.25時間   -        FAKE_CUSTOMER:300  クレーム平均0.1
+holdAll        0.0%    0%  1.77時間   -        WHITE_WOMAN:300  クレーム平均1.0
+correct       91.3%    0%  5.95時間   13%        FACELESS_MAN:14 WAREHOUSE_SHADOW:7 FAKE_CUSTOMER:4  クレーム平均0.7
+novice        24.3%    1%  4.63時間   7%        FAKE_CUSTOMER:197 WHITE_WOMAN:11 FAKE_EMPLOYEE:9  クレーム平均0.9

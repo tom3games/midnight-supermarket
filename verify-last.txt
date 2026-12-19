@@ -1,0 +1,36 @@
+ok   chromium 390x844 全画面が一画面に収まる・エラー0
+ok   chromium 375x553 全画面が一画面に収まる・エラー0
+ok   chromium pc1280x800 全画面が一画面に収まる・エラー0
+ok   chromium 英語でも収まる
+ok   chromium マイクを拒否しても遊べる  {"mic":false,"txt":"マイクなし"}
+ok   chromium 正しい bot で朝まで（画面の操作の口から）・結果が1回だけ  {"end":{"kind":"win","cause":null,"how":null,"t":360},"head":"勤務終了","plays":1,"clears":1,"ach":["first","model"],"vis":1}
+ok   chromium 本物の指で押す: 4つの設備・クールダウン中は効かない・放送は長押し
+ok   chromium 裏に回ると止まり、押すまで進まない
+ok   chromium テスト中は無音  {"ok":true,"calls":9}
+ok   chromium やられる瞬間 WHITE_WOMAN  {"ms":3120,"diff":28}
+ok   chromium やられる瞬間 FACELESS_MAN  {"ms":3118,"diff":29}
+ok   chromium やられる瞬間 FAKE_CUSTOMER（聞かれた）  {"ms":3612,"diff":51}
+ok   chromium やられる瞬間 WAREHOUSE_SHADOW  {"ms":3119,"diff":18}
+ok   chromium やられる瞬間 FAKE_EMPLOYEE  {"ms":3107,"diff":22}
+ok   chromium やられる瞬間 CAMERA_WOMAN  {"ms":3113,"diff":23}
+ok   chromium 解雇はやられる瞬間を出さない  1791
+ok   chromium 気配の音・監視室の出来事は中身を変えない・近いほど鳴る  {"of":[1,1,1],"n0":{"near":0,"door":0},"n1":{"near":4,"door":2}}
+ok   webkit 390x844 全画面が一画面に収まる・エラー0
+ok   webkit 375x553 全画面が一画面に収まる・エラー0
+ok   webkit pc1280x800 全画面が一画面に収まる・エラー0
+ok   webkit 英語でも収まる
+ok   webkit マイクを拒否しても遊べる  {"mic":false,"txt":"マイクなし"}
+ok   webkit 正しい bot で朝まで（画面の操作の口から）・結果が1回だけ  {"end":{"kind":"win","cause":null,"how":null,"t":360},"head":"勤務終了","plays":1,"clears":1,"ach":["first","model"],"vis":1}
+ok   webkit 本物の指で押す: 4つの設備・クールダウン中は効かない・放送は長押し
+ok   webkit 裏に回ると止まり、押すまで進まない
+ok   webkit テスト中は無音  {"ok":true,"calls":9}
+ok   webkit やられる瞬間 WHITE_WOMAN  {"ms":3100,"diff":28}
+ok   webkit やられる瞬間 FACELESS_MAN  {"ms":3105,"diff":30}
+ok   webkit やられる瞬間 FAKE_CUSTOMER（聞かれた）  {"ms":3579,"diff":51}
+ok   webkit やられる瞬間 WAREHOUSE_SHADOW  {"ms":3107,"diff":26}
+ok   webkit やられる瞬間 FAKE_EMPLOYEE  {"ms":3104,"diff":23}
+ok   webkit やられる瞬間 CAMERA_WOMAN  {"ms":3102,"diff":23}
+ok   webkit 解雇はやられる瞬間を出さない  1792
+ok   webkit 気配の音・監視室の出来事は中身を変えない・近いほど鳴る  {"of":[1,1,1],"n0":{"near":0,"door":0},"n1":{"near":4,"door":2}}
+ok   chromium マイク: 沈黙/声/悲鳴/クリックの判定が分かれる・終わるとマイクが止まる  {"floor":"-82.4","voice":"-18.2","thr":{"on":-30.162926075864764,"off":-33.16292607586476,"scream":-10.162926075864764},"quiet1":1,"voice1":0.79,"voiceScream":0,"scream":0.48,"click":0,"quiet2":1,"stats":1,"voices":4,"aware":[],"stopped":true}
+35 ok / 0 fail
