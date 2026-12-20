@@ -74,10 +74,10 @@ export function input(G, a) {
       const area = G.view.mode === 'cam' ? G.view.cam : 0
       if (area !== 3 && area !== 4) return false
       if (G.t < E.lights.cdUntil || !pw(G)) return false
-      E.lights.on = true; E.lights.area = area; E.lights.start = G.t; usePower(G, G.cfg.power.lights); touch(); ev(G, 'lights', { on: false, area }); return true
+      E.lights.on = true; E.lights.area = area; E.lights.start = G.t; E.lights.servedArea = 0; usePower(G, G.cfg.power.lights); touch(); ev(G, 'lights', { on: false, area }); return true
     }
     case 'office_lock': {
-      if (E.office.on) { E.office.on = false; E.office.cdUntil = G.t + C.office.cooldown; touch(); ev(G, 'office', { on: false }); return true }
+      if (E.office.on) { E.office.on = false; E.office.cdUntil = G.t + C.office.cooldown; officeUnlocked(G); touch(); ev(G, 'office', { on: false }); return true }
       // 2026-12-20 本人: 監視室ロックは監視室前のカメラを見ている時だけ掛けられる。外すのはどこからでも
       if (G.view.mode !== 'cam' || G.view.cam !== 5) return false
       if (G.t < E.office.cdUntil || !pw(G)) return false
@@ -189,7 +189,7 @@ function equipment(G, dt) {
     if (G.t - E.bc.start >= C.broadcast.max) { endBroadcast(G, true); E.bc.needRelease = true }
   }
   if (E.door.on && G.t - E.door.start >= C.door.max) { E.door.on = false; E.door.cdUntil = G.t + C.door.cooldown; ev(G, 'door', { on: false, forced: true }) }
-  if (E.office.on && G.t - E.office.start >= C.office.max) { E.office.on = false; E.office.cdUntil = G.t + C.office.cooldown; ev(G, 'office', { on: false, forced: true }) }
+  if (E.office.on && G.t - E.office.start >= C.office.max) { E.office.on = false; E.office.cdUntil = G.t + C.office.cooldown; officeUnlocked(G, true); ev(G, 'office', { on: false, forced: true }) }
   if (E.lights.on && G.t - E.lights.start >= C.lights.max) lightsOn(G, 'forced')
 }
 
@@ -315,12 +315,19 @@ export function spawn(G, type, at = {}) {
   return g
 }
 
+// 2026-12-21 本人「怪異が重なってクールダウンが間に合わない」: 幽霊を追い返したロックが外れたら、冷えるまで次の侵入を始めない
+// （扉の前で順番待ちの幽霊がいる間に、ロックが時間切れで外れた時も同じ）
+function officeUnlocked(G, forced) {
+  const E = G.eq.office
+  const waiting = forced && G.ghosts.some(g => g.loc === 5 && (g.st === 'SEARCHING' || g.st === 'OFFICE_APPROACH'))
+  if (E.repelled || waiting) { E.repelled = false; G.officeFreeAt = Math.max(G.officeFreeAt, E.cdUntil) }
+}
 function retreat(G, g, handled = true) {
   if (g.st === 'RETREATING' || g.st === 'COOLDOWN') return
   g.phase('RETREATING', 2.5); g.handledNow = handled
   if (handled) { G.stats.handled.add(g.type); G.stats.repelled++ }
   ev(G, 'repel', { ghost: g.type, loc: g.loc, handled })
-  if (OFFICE_STATES.has(g.prevSt || '') || g.loc === 5) G.officeFreeAt = Math.max(G.officeFreeAt, G.t + G.cfg.director.officeQueueGap)
+  if (OFFICE_STATES.has(g.prevSt || '') || g.loc === 5) { G.officeFreeAt = Math.max(G.officeFreeAt, G.t + G.cfg.director.officeQueueGap); if (G.eq.office.on) G.eq.office.repelled = true }
 }
 
 function toOffice(G, g, corridor) {
@@ -332,6 +339,7 @@ function startOfficeAttempt(G, g) {
   const busy = G.ghosts.some(o => o !== g && o.loc === 5 && (o.st === 'ATTEMPTING_ENTRY' || o.st === 'BLOCKED'))
   if (busy || G.officeFreeAt > G.t) { g.phase('SEARCHING', 1); return }
   const O = G.cfg.ghosts[g.type].office
+
   let win = O.window; if (g.aw >= 100) win *= G.cfg.aware.locateWindowMul
   g.phase('ATTEMPTING_ENTRY', win); g.prog = 0; g.attemptStart = G.t
   ev(G, g.type === 'FAKE_EMPLOYEE' ? 'knock' : 'doorknob', { ghost: g.type })
@@ -428,7 +436,8 @@ function fakeCustomer(G, g, dt, C) {
   if (g.loc !== 3) return
   if (g.revealed) {
     const L = G.eq.lights
-    if (L.on && L.area === 3 && G.t - L.start >= C.lightsNeed) return retreat(G, g)
+    if (L.on && L.area === 3 && G.t - L.start >= C.lightsNeed) { L.servedArea = 3; return retreat(G, g) }
+    if (lightsBusy(G, 3)) return   // 2026-12-21 照明が倉庫で使用中・冷却中の間は期限を進めない
     g.timer -= dt
     if (g.timer <= 0) toOffice(G, g, C.rushAfterWindow)
     return
@@ -451,15 +460,25 @@ function shadow(G, g, dt, C) {
     const since = Math.max(L.start, g.visibleAt)
     if (G.t - since >= C.darkBad && !g.usedDark) { g.usedDark = true; g.stage++; g.timer = Math.min(g.timer, 2); ev(G, 'ghostMove', { ghost: g.type, stage: g.stage, dark: true }) }
   } else g.usedDark = false
+  if (g.st === 'APPROACHING' && lightsBusy(G, 4)) return   // 2026-12-21 照明が売場で使用中・冷却中の間は近づかない
   g.timer -= dt
   if (g.timer <= 0) { g.stage++; if (g.stage <= 2) { g.phase('APPROACHING', G.R.r(C.step)); ev(G, 'ghostMove', { ghost: g.type, stage: g.stage }) } }
   if (g.stage > 2) toOffice(G, g, C.corridor)
+}
+// 照明が今その場所のために使えない（別の場所で消灯中か、再使用待ち）
+// （連打で止められないよう、照明を最後に使った場所に、照明の要る別の幽霊がいる時だけ）
+function lightsBusy(G, area) {
+  const L = G.eq.lights, other = area === 3 ? 4 : 3
+  if (L.on ? L.area !== other : !(G.t < L.cdUntil && L.area === other)) return false
+  return G.ghosts.some(g => other === 4 ? g.type === 'WAREHOUSE_SHADOW' && g.loc === 4 && g.st !== 'WARNING'
+                                         : g.type === 'FAKE_CUSTOMER' && g.loc === 3 && g.revealed)
+    || L.servedArea === other   // 直前にその幽霊を照明で追い返した（再使用待ちの間）
 }
 function shadowLightsBack(G, g) {
   if (g.loc !== 4 || g.st !== 'APPROACHING') return
   const C = G.cfg.ghosts.WAREHOUSE_SHADOW, L = G.eq.lights
   const d = G.t - Math.max(L.start, g.visibleAt)
-  if (d >= C.darkMin && d <= C.darkMax) retreat(G, g)
+  if (d >= C.darkMin && d <= C.darkMax) { L.servedArea = 4; retreat(G, g) }
 }
 
 // 6.6 カメラの中の女: 別の画面へ切り替えて5秒黙る。見続けると気づかれる

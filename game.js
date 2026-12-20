@@ -1,6 +1,6 @@
 // 画面・音・保存・図鑑。中身の計算は core.js、絵は render.js、マイクは mic.js
 import { CFG, GHOST_IDS, DEATH_IDS } from './config.js?v=1'
-import { createGame, step, input, setVoice, clock, remaining, spawn, viewing } from './core.js?v=2'
+import { createGame, step, input, setVoice, clock, remaining, spawn, viewing } from './core.js?v=3'
 import { initRender, render, ghostShot, resetRender, preloadImages, preloadJump, renderJump, JUMP_BEAT, DEATH_LEN, FAKE_LEN } from './render.js?v=5'
 import { Mic } from './mic.js?v=1'
 import { T } from './i18n.js?v=2'
