@@ -1,27 +1,27 @@
-晩数 300  （seed 1..300）
+晩数 200  （seed 1..200）
 
 == マイクあり ==
 bot          クリア  解雇  平均生存  平均電力(クリア時)  死因の多い順
-idle           0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
-doorSpam       0.0%   48%  1.80時間   -        WHITE_WOMAN:156  クレーム平均4.2
-officeSpam     0.0%    0%  2.61時間   -        WHITE_WOMAN:130 FAKE_CUSTOMER:102 FACELESS_MAN:67  クレーム平均0.0
-bcSpam         0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
-lightSpam      0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均2.1
-oneCam         0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
-silent         0.0%    0%  3.27時間   -        FAKE_CUSTOMER:300  クレーム平均0.1
-holdAll        0.0%    0%  1.76時間   -        WHITE_WOMAN:300  クレーム平均0.0
-correct       99.7%    0%  6.00時間   16%          クレーム平均0.8
-novice        25.3%    0%  4.64時間   7%        FAKE_CUSTOMER:174 WHITE_WOMAN:23 FAKE_EMPLOYEE:15  クレーム平均1.0
+idle           0.0%    0%  1.79時間   -        WHITE_WOMAN:200  クレーム平均0.0
+doorSpam       0.0%   80%  2.02時間   -        WHITE_WOMAN:22 FACELESS_MAN:13 FAKE_CUSTOMER:6  クレーム平均4.7
+officeSpam     0.0%    0%  2.64時間   -        WHITE_WOMAN:81 FAKE_CUSTOMER:67 FACELESS_MAN:51  クレーム平均0.0
+bcSpam         0.0%    0%  1.79時間   -        WHITE_WOMAN:200  クレーム平均0.0
+lightSpam      0.0%    0%  1.79時間   -        WHITE_WOMAN:200  クレーム平均2.1
+oneCam         0.0%    0%  1.79時間   -        WHITE_WOMAN:200  クレーム平均0.0
+silent         0.0%    0%  3.27時間   -        FAKE_CUSTOMER:200  クレーム平均0.1
+holdAll        0.0%    0%  1.76時間   -        WHITE_WOMAN:200  クレーム平均0.0
+correct      100.0%    0%  6.00時間   16%          クレーム平均0.8
+novice        31.5%    0%  4.71時間   7%        FAKE_CUSTOMER:113 WHITE_WOMAN:10 FAKE_EMPLOYEE:9  クレーム平均0.9
 
 == マイクなし ==
 bot          クリア  解雇  平均生存  平均電力(クリア時)  死因の多い順
-idle           0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
-doorSpam       0.0%   48%  1.80時間   -        WHITE_WOMAN:156  クレーム平均4.2
-officeSpam     0.0%    0%  2.61時間   -        WHITE_WOMAN:131 FAKE_CUSTOMER:101 FACELESS_MAN:68  クレーム平均0.0
-bcSpam         0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
-lightSpam      0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均2.1
-oneCam         0.0%    0%  1.79時間   -        WHITE_WOMAN:300  クレーム平均0.0
-silent         0.0%    0%  3.25時間   -        FAKE_CUSTOMER:300  クレーム平均0.1
-holdAll        0.0%    0%  1.76時間   -        WHITE_WOMAN:300  クレーム平均1.0
+idle           0.0%    0%  1.79時間   -        WHITE_WOMAN:200  クレーム平均0.0
+doorSpam       0.0%   80%  2.02時間   -        WHITE_WOMAN:22 FACELESS_MAN:13 FAKE_CUSTOMER:6  クレーム平均4.7
+officeSpam     0.0%    0%  2.64時間   -        WHITE_WOMAN:81 FAKE_CUSTOMER:67 FACELESS_MAN:52  クレーム平均0.0
+bcSpam         0.0%    0%  1.79時間   -        WHITE_WOMAN:200  クレーム平均0.0
+lightSpam      0.0%    0%  1.79時間   -        WHITE_WOMAN:200  クレーム平均2.1
+oneCam         0.0%    0%  1.79時間   -        WHITE_WOMAN:200  クレーム平均0.0
+silent         0.0%    0%  3.25時間   -        FAKE_CUSTOMER:200  クレーム平均0.1
+holdAll        0.0%    0%  1.76時間   -        WHITE_WOMAN:200  クレーム平均1.0
 correct      100.0%    0%  6.00時間   13%          クレーム平均0.8
-novice        26.3%    0%  4.76時間   7%        FAKE_CUSTOMER:181 WHITE_WOMAN:13 FAKE_EMPLOYEE:12  クレーム平均1.0
+novice        34.0%    1%  4.88時間   8%        FAKE_CUSTOMER:114 FAKE_EMPLOYEE:6 FACELESS_MAN:3  クレーム平均0.8

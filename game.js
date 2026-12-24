@@ -1,9 +1,9 @@
 // 画面・音・保存・図鑑。中身の計算は core.js、絵は render.js、マイクは mic.js
 import { CFG, GHOST_IDS, DEATH_IDS } from './config.js?v=1'
-import { createGame, step, input, setVoice, clock, remaining, spawn, viewing } from './core.js?v=3'
+import { createGame, step, input, setVoice, clock, remaining, spawn, viewing } from './core.js?v=4'
 import { initRender, render, ghostShot, resetRender, preloadImages, preloadJump, renderJump, JUMP_BEAT, DEATH_LEN, FAKE_LEN } from './render.js?v=5'
 import { Mic } from './mic.js?v=1'
-import { T } from './i18n.js?v=2'
+import { T } from './i18n.js?v=3'
 import { makeBot } from './bots.js?v=2'
 
 window.__jsUp = 1
@@ -25,9 +25,9 @@ let L = T[lang]
 
 // ---------- 音 ----------
 Snd.def({
-  scan: 'snd/scan.mp3', chime: 'snd/chime.mp3', autodoor: 'snd/autodoor.mp3', knock: ['snd/knock_a.mp3', 'snd/knock_b.mp3', 'snd/knock_c.mp3'],
-  step: ['snd/stepi1.mp3', 'snd/stepi2.mp3', 'snd/stepw1.mp3', 'snd/stepw2.mp3'], st: ['snd/st1.mp3', 'snd/st2.mp3', 'snd/st3.mp3'], sw: ['snd/sw1.mp3', 'snd/sw2.mp3'],
-  lock: 'snd/lock.mp3', unlock: 'snd/unlock.mp3', box: ['snd/box1.mp3', 'snd/box2.mp3'], heart: 'snd/heart.mp3', breath: 'snd/breath.mp3', key: 'snd/key1.mp3', clock: 'snd/clock.mp3',
+  scan: 'snd/scan.mp3', chime: 'snd/chime.mp3', autodoor: 'snd/autodoor.mp3', knock: ['snd/knock_a.mp3?v=2', 'snd/knock_b.mp3?v=2', 'snd/knock_c.mp3'],
+  step: ['snd/stepi1.mp3', 'snd/stepi2.mp3', 'snd/stepw1.mp3', 'snd/stepw2.mp3'], st: ['snd/st1.mp3?v=2', 'snd/st2.mp3?v=2', 'snd/st3.mp3?v=2'], sw: ['snd/sw1.mp3', 'snd/sw2.mp3'],
+  lock: 'snd/lock.mp3', unlock: 'snd/unlock.mp3', box: ['snd/box1.mp3', 'snd/box2.mp3'], heart: 'snd/heart.mp3', breath: 'snd/breath.mp3?v=2', key: 'snd/key1.mp3', clock: 'snd/clock.mp3',
   scream: ['snd/scr1.mp3', 'snd/scr2.mp3'], creak: ['snd/creak1.mp3', 'snd/creak2.mp3'], dopen: 'snd/dopen.mp3',
 })
 const CALM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) { return false } }

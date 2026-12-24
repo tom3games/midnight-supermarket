@@ -390,11 +390,13 @@ function whiteWoman(G, g, dt, C) {
     g.timer -= dt
     if (g.timer > 0) return
     if (g.st === 'OBSERVING') return g.phase('APPROACHING', G.R.r(C.walk))
-    g.loc = 2; g.phase('WARNING', C.faceUp); ev(G, 'faceUp', { ghost: g.type }); return
+    g.loc = 2; g.warnAt = G.t; g.phase('WARNING', C.faceUp); ev(G, 'faceUp', { ghost: g.type }); return
   }
   if (g.loc === 2) {
-    if (g.st === 'WARNING') { g.timer -= dt; if (g.timer <= 0) { if (door) { g.phase('WAITING', 0); g.early = true } else { g.phase('ATTEMPTING_ENTRY', C.attempt); g.prog = 0; ev(G, 'doorTry', { ghost: g.type }) } } return }
-    if (g.st === 'WAITING') { if (!door) { g.phase('ATTEMPTING_ENTRY', 0.4); g.prog = 0; ev(G, 'doorTry', { ghost: g.type }) } return }   // 早すぎる施錠: 開くのを待つ
+    // 2026-12-24 本人「ロックしても絶対後から入ってくる」: 顔を上げた（合図）後の施錠は早すぎにしない。早すぎは入口に着く前から閉めていた時だけ
+    if (g.st === 'WARNING') { g.timer -= dt; if (g.timer <= 0) { if (door && G.eq.door.start < g.warnAt) { g.phase('WAITING', 0); g.early = true } else { g.phase('ATTEMPTING_ENTRY', C.attempt); g.prog = 0; ev(G, 'doorTry', { ghost: g.type }) } } return }
+    // 早すぎる施錠: 開くのを待ち、入口ロックがまた使えるようになってから改めて開けようとする（前は開いた0.4秒後に入り、再使用待ちで防げなかった）
+    if (g.st === 'WAITING') { if (!door) { const at = Math.max(G.t, G.eq.door.cdUntil) + 0.5; g.retryAt = g.retryAt || at; if (G.t >= g.retryAt) { g.retryAt = 0; g.phase('ATTEMPTING_ENTRY', C.attempt); g.prog = 0; ev(G, 'doorTry', { ghost: g.type }) } } else g.retryAt = 0; return }
     if (g.st === 'ATTEMPTING_ENTRY') {
       if (door) { g.prog += dt; if (g.prog >= C.blockNeed) return retreat(G, g); return }
       if (g.prog > 0) return wwEnter(G, g, C)   // 途中で開けた
